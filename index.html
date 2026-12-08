@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JAVA GLASS - Glass Drawing System</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f8;font-family:Arial,Helvetica,sans-serif;color:#17212b}
+header{background:linear-gradient(120deg,#071a2c,#123b5d);color:#fff;padding:18px 22px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:21px;margin:0}
+header p{margin:5px 0 0;color:#c9d8e6;font-size:12px}
+.brand{border:1px solid #5a809d;border-radius:8px;padding:8px 12px;font-weight:700;color:#bceefa}
+main{max-width:1200px;margin:20px auto;padding:0 14px}
+.panel{background:#fff;border:1px solid #dce4ec;border-radius:12px;padding:16px;margin-bottom:15px}
+.panel h2{font-size:15px;margin:0 0 13px;color:#123b5d}
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.field label{display:block;font-size:11px;font-weight:700;color:#64748b;margin-bottom:5px}
+.field input,.field select{width:100%;height:39px;border:1px solid #cbd5e1;border-radius:7px;padding:8px 10px;font-size:15px;background:#fff}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.btn{border:0;border-radius:7px;padding:10px 15px;font-weight:700;cursor:pointer;background:#123b5d;color:#fff}
+.btn.cyan{background:#079db4}
+.btn.light{background:#e8eef4;color:#18334b}
+.btn.danger{background:#a83232}
+.btn.save{background:#0a7a4a}
+.batch{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.batch textarea{width:100%;min-height:90px;border:1px solid #cbd5e1;border-radius:7px;padding:10px;font:14px Arial}
+.jobs-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.job-list{display:grid;gap:10px;margin-top:10px}
+.job{border:1px solid #dce4ec;border-radius:8px;padding:11px}
+.job-top{display:grid;grid-template-columns:50px 1fr auto;align-items:center;gap:10px}
+.job .letter{font-weight:800;color:#13b8cf;font-size:17px}
+.job small{display:block;color:#64748b;margin-top:3px}
+.job button{border:0;background:#fce8e8;color:#9b2525;border-radius:6px;padding:7px 10px;cursor:pointer}
+.job button.editBtn{background:#e8eef4;color:#18334b}
+.job button.saveBtn{background:#0a7a4a;color:#fff}
+.manual{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:9px}
+.manual label{font-size:10px;font-weight:700;color:#64748b}
+.manual input{width:100%;height:32px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 7px;font-size:13px}
+#pages{margin-top:18px}
+.page{background:#fff;width:210mm;margin:0 auto 18px;padding:5mm;box-shadow:0 4px 22px #10243b18;page-break-after:always;break-after:page;font-size:0}
+.drawing{display:inline-block;vertical-align:top;width:48.5%;height:88mm;margin:0.5%;border:1px solid #d7dde4;padding:2mm;overflow:hidden;font-size:16px}
+.drawing-title{text-align:center;font-weight:900;font-size:20px;margin:0;line-height:1.1}
+.drawing-sub{text-align:center;font-weight:800;font-size:13px;margin:1mm 0;color:#222;line-height:1.1}
+.drawing svg{display:block;width:100%!important;height:68mm!important;flex:none!important}
+.empty{color:#8793a1;text-align:center;padding:30px;font-size:13px}
+@media(max-width:760px){.fields{grid-template-columns:repeat(2,1fr)}.batch{grid-template-columns:1fr}.page{width:100%;padding:3%}.drawing{width:48.5%;height:88mm}.manual{grid-template-columns:repeat(3,1fr)}}
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{margin:0!important;padding:0!important;background:#fff!important}
+  header,main>.panel{display:none!important}
+  main{max-width:none!important;margin:0!important;padding:0!important}
+  #pages{margin:0!important;padding:0!important}
+  .page{width:210mm!important;margin:0!important;padding:5mm!important;box-shadow:none!important;border:0!important;page-break-after:always!important;break-after:page!important;overflow:hidden!important}
+  .page:last-child{page-break-after:auto!important;break-after:auto!important}
+  .drawing{break-inside:avoid!important;page-break-inside:avoid!important;overflow:hidden!important}
+}
+</style>
+</head>
+<body>
+<header><div><h1>JAVA GLASS</h1><p>GLASS CUTTING DRAWING SYSTEM</p></div><div class="brand">PURE GLASS SOLUTIONS</div></header>
+<main>
+<section class="panel"><h2>CREATE GLASS DRAWING</h2>
+<div class="fields">
+<div class="field"><label>LOCK TYPE - CHAGUA BOX AU ROUND</label><select id="lockType"><option value="BOX">BOX LOCK</option><option value="ROUND">ROUND LOCK</option></select></div>
+<div class="field"><label>WIDTH (mm)</label><input id="width" type="number" value="2955"></div>
+<div class="field"><label>HEIGHT (mm)</label><input id="height" type="number" value="2770"></div>
+<div class="field"><label>DOOR WIDTH (mm)</label><input id="doorW" type="number" value="900"></div>
+<div class="field"><label>DOOR HEIGHT (mm) - Standard</label><input id="doorH" type="number" value="2110"></div>
+<div class="field"><label>HANDLE LENGTH (mm)</label><input id="handleL" type="number" value="600"></div>
+<div class="field"><label>VENT REDUCTION (mm) - Weka -10 kupunguza, +10 kuongeza</label><input id="ventRed" type="number" value="0"></div>
+<div class="field"><label>GLASS TYPE</label><input id="glass" value="12MM CLEAR TEMPERED"></div>
+<div class="field"><label>A4 MOJA = MICHORO 6 (Fixed)</label><input id="perPage" type="number" value="6" readonly style="background:#e8eef4;font-weight:800"></div>
+</div>
+<div class="actions"><button class="btn cyan" id="addBtn">ADD DRAWING</button><button class="btn" id="addBlankBtn">ADD MCHORO BILA VIPIMO</button><button class="btn light" id="updateBtn">UPDATE SELECTED</button><button class="btn light" id="clearFormBtn">CLEAR</button></div>
+<p style="font-size:11px;color:#64748b;margin:10px 0 0">Balance: Fixed Height = Height - 15 + Vent Reduction. Vent = Fixed Height - Door Height - 8. Fixed Side = (Width - 24 - Center) / 2. Mfano 2455*3665: Fixed 3650, Vent 1442, Side 413, Door 2200. A4 moja = michoro SITA (2 kando x 3 chini). Kwenye Print Preview chagua Margins: None, Scale: 100%.</p>
+</section>
+<section class="panel"><h2>ADD MANY AREAS AT ONCE</h2>
+<div class="batch"><div class="field"><label>ONE PER LINE - A:2738*8228 au A.2738*8228</label><textarea id="batchInput" placeholder="A:2955*2770&#10;B:2455*3665&#10;C:7292*3738"></textarea></div><button class="btn" id="batchBtn">ADD ALL AREAS</button></div></section>
+<section class="panel"><div class="jobs-head"><h2>DRAWINGS LIST</h2><button class="btn" id="toggleListBtn">ONA / EDIT LIST (0 michoro) ▼</button><div class="actions" style="margin:0"><button class="btn light" id="renumberBtn">AUTO LABEL A, B, C…</button><button class="btn danger" id="deleteAllBtn">DELETE ALL</button></div></div><div id="jobListWrap" style="display:none"><div id="jobList" class="job-list"></div><p style="font-size:11px;color:#64748b;margin:10px 0 0">Edit hapa, bonyeza SAVE au UPDATE SELECTED, ukirudi huku kwenye michoro imebadilika.</p></div></section>
+<div class="actions" style="justify-content:center;margin:18px 0"><button class="btn cyan" id="printBtn">PRINT / SAVE PDF</button></div>
+<div id="pages"></div>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+let jobs=[],selectedId=null,listOpen=false;
+const num=id=>{const v=Number($(id).value);return Number.isFinite(v)?v:0;};
+const CH_W=24, CH_H=15, VENT_CLEAR=8, GAP=5;
+const PER_PAGE=6;
+function calc(d){
+  const ventRed=d.ventRed||0;
+  const effH=(d.h||0)+ventRed;
+  const innerW=(d.w||0)-CH_W;
+  const innerH=effH-CH_H;
+  const center=2*(d.dw||0)+GAP;
+  const side=innerW>0?(innerW-center)/2:0;
+  const vent=innerH-(d.dh||0)-VENT_CLEAR;
+  return {innerW,innerH,center,side,vent,ventRed,effH};
+}
+function nextRef(){return String.fromCharCode(65+jobs.length);}
+function readForm(){
+  const w=num('width'),h=num('height'),dw=num('doorW'),dh=num('doorH'),handle=num('handleL'),ventRed=num('ventRed');
+  if(!w||!h) return {ref:nextRef(),w:0,h:0,dw:0,dh:0,handle:0,ventRed:0,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,blank:true};
+  if(dw<=0||dh<=0||handle<=0) throw Error('Weka Door Width, Door Height na Handle - au bonyeza ADD MCHORO BILA VIPIMO.');
+  if(!Number.isFinite(ventRed)) throw Error('Weka Vent Reduction sahihi.');
+  const c=calc({w,h,dw,dh,ventRed});
+  if(c.side<=0) throw Error('Width ndogo sana kwa door.');
+  if(c.vent<=0) throw Error('Vent Reduction kubwa sana - Vent imeisha.');
+  if(c.effH<=0) throw Error('Vent Reduction kubwa kuliko Height.');
+  return {ref:nextRef(),w,h,dw,dh,handle,ventRed,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value};
+}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function addJob(data){jobs.push({...data,id:uid()});render();}
+$('addBtn').onclick=()=>{selectedId=null;try{addJob(readForm());}catch(e){alert(e.message);}};
+$('addBlankBtn').onclick=()=>{selectedId=null;addJob({ref:nextRef(),w:0,h:0,dw:0,dh:0,handle:0,ventRed:0,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,blank:true});};
+$('updateBtn').onclick=()=>{if(!selectedId){alert('Chagua mchoro kwanza - bonyeza ONA / EDIT LIST, halafu EDIT kwenye mchoro huo.');return;}try{const old=jobs.find(x=>x.id===selectedId);const d=readForm();d.ref=old.ref;d.manual=old.manual||{};const i=jobs.findIndex(x=>x.id===selectedId);if(i>=0)jobs[i]={...d,id:selectedId};selectedId=null;render();}catch(e){alert(e.message);}};
+$('clearFormBtn').onclick=()=>{selectedId=null;$('width').value='';$('height').value='';};
+$('toggleListBtn').onclick=()=>{
+  listOpen=!listOpen;
+  $('jobListWrap').style.display=listOpen?'block':'none';
+  $('toggleListBtn').textContent=`ONA / EDIT LIST (${jobs.length} michoro) ${listOpen?'▲':'▼'}`;
+};
+$('batchBtn').onclick=()=>{
+  const lines=$('batchInput').value.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length) return alert('Weka angalau area moja.');
+  let added=0,errors=[];
+  for(const line of lines){
+    const m=line.match(/^\s*([A-Za-z0-9]+)\s*[:.\s]\s*(\d+(?:\.\d+)?)\s*[x*×\s]\s*(\d+(?:\.\d+)?)\s*$/);
+    if(!m){errors.push(line);continue;}
+    const d={ref:m[1].trim(),w:+m[2],h:+m[3],dw:num('doorW'),dh:num('doorH'),handle:num('handleL'),ventRed:num('ventRed'),manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value};
+    const c=calc(d);
+    if(c.side<=0||c.vent<=0){errors.push(line+' (haifiti)');continue;}
+    addJob(d); added++;
+  }
+  $('batchInput').value='';
+  if(errors.length) alert(added+' added. Angalia:\n'+errors.join('\n'));
+};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));}
+function drawingSVG(d){
+  if(d.blank||!d.w||!d.h){
+    const m=d.manual||{};
+    const hasManual=Object.keys(m).some(k=>m[k]!==''&&m[k]!=null);
+    const L=v=>v==null||v===''?'':String(v);
+    const left=180,top=110,drawW=500,drawH=420,ventY=top+170,base=top+drawH,mid=left+drawW/2,x1=left+110,x2=left+390;
+    const doorMidY=ventY+120;
+    let s=`<svg viewBox="0 0 920 720" xmlns="http://www.w3.org/2000/svg"><defs><style>.frame{fill:none;stroke:#111;stroke-width:2.5}.inner{fill:none;stroke:#111;stroke-width:2}.txt{font:30px Arial;font-weight:800;fill:#111}.small{font:28px Arial;font-weight:800;fill:#111}.handle{stroke:#111;stroke-width:2.2;fill:none}.dot{fill:#111}.lock{fill:none;stroke:#111;stroke-width:2}</style></defs>`;
+    s+=`<rect class="frame" x="${left}" y="${top}" width="${drawW}" height="${drawH}"/><rect class="inner" x="${left}" y="${top}" width="${drawW}" height="${drawH}"/>`;
+    s+=`<line class="inner" x1="${x1}" y1="${top}" x2="${x1}" y2="${base}"/><line class="inner" x1="${x2}" y1="${top}" x2="${x2}" y2="${base}"/>`;
+    s+=`<line class="inner" x1="${x1}" y1="${ventY}" x2="${x2}" y2="${ventY}"/><line class="inner" x1="${mid}" y1="${ventY}" x2="${mid}" y2="${base}"/>`;
+    s+=`<path class="inner" d="M ${x1-20} ${ventY-7} L ${x1-2} ${ventY-7} L ${x1+10} ${ventY} L ${x1-2} ${ventY+7} L ${x1-20} ${ventY+7} Z"/>`;
+    s+=`<circle class="dot" cx="${x1-28}" cy="${ventY-10}" r="5"/><circle class="dot" cx="${x1-28}" cy="${ventY+10}" r="5"/><circle class="dot" cx="${x1+18}" cy="${ventY-10}" r="5"/><circle class="dot" cx="${x1+18}" cy="${ventY+10}" r="5"/>`;
+    s+=`<path class="inner" d="M ${x2+20} ${ventY-7} L ${x2+2} ${ventY-7} L ${x2-10} ${ventY} L ${x2+2} ${ventY+7} L ${x2+20} ${ventY+7} Z"/>`;
+    s+=`<circle class="dot" cx="${x2-18}" cy="${ventY-10}" r="5"/><circle class="dot" cx="${x2-18}" cy="${ventY+10}" r="5"/><circle class="dot" cx="${x2+28}" cy="${ventY-10}" r="5"/><circle class="dot" cx="${x2+28}" cy="${ventY+10}" r="5"/>`;
+    for(const x of [(x1+mid)/2,(mid+x2)/2]){s+=`<line class="handle" x1="${x}" y1="${doorMidY-60}" x2="${x}" y2="${doorMidY+60}"/><circle class="dot" cx="${x}" cy="${doorMidY-60}" r="6"/><circle class="dot" cx="${x}" cy="${doorMidY+60}" r="6"/>`;}
+    if(d.lockType==='ROUND'){s+=`<ellipse class="lock" cx="${mid}" cy="${doorMidY}" rx="34" ry="24"/><circle class="dot" cx="${mid-12}" cy="${doorMidY}" r="5"/><circle class="dot" cx="${mid+12}" cy="${doorMidY}" r="5"/>`;}else{s+=`<rect class="lock" x="${mid-15}" y="${doorMidY-34}" width="30" height="68"/>`;}
+    if(hasManual){
+      s+=`<text class="small" x="${(x1+mid)/2-52}" y="${doorMidY+10}" text-anchor="middle">${L(m.handle)}</text><text class="small" x="${(mid+x2)/2+52}" y="${doorMidY+10}" text-anchor="middle">${L(m.handle)}</text>`;
+      s+=`<path class="inner" d="M ${x1} ${base} L ${x1} ${base-14} L ${x1+24} ${base-14} L ${x1+34} ${base}"/><circle class="dot" cx="${x1+46}" cy="${base-7}" r="5"/>`;
+      s+=`<path class="inner" d="M ${x2} ${base} L ${x2} ${base-14} L ${x2-24} ${base-14} L ${x2-34} ${base}"/><circle class="dot" cx="${x2-46}" cy="${base-7}" r="5"/>`;
+      s+=`<text class="small" x="${x1+42}" y="${top+85}">${L(m.vent)}</text>`;
+      s+=`<text class="txt" x="${mid}" y="${top-28}" text-anchor="middle">${L(m.center)}</text>`;
+      const yB=base+52;
+      s+=`<text class="txt" x="${(left+x1)/2}" y="${yB}" text-anchor="middle">${L(m.side)}</text><text class="txt" x="${(x1+mid)/2}" y="${yB}" text-anchor="middle">${L(m.doorW)}</text><text class="txt" x="${(mid+x2)/2}" y="${yB}" text-anchor="middle">${L(m.doorW)}</text><text class="txt" x="${(x2+left+drawW)/2}" y="${yB}" text-anchor="middle">${L(m.side)}</text>`;
+      if(m.doorH)s+=`<text class="txt" transform="translate(${(left+x1)/2},${ventY+120}) rotate(-90)" text-anchor="middle">Door Height ${L(m.doorH)}</text>`;
+      s+=`<text class="txt" transform="translate(${left+drawW+62},${top+drawH/2}) rotate(-90)" text-anchor="middle">${L(m.total)}</text>`;
+    } else {
+      s+=`<path class="inner" d="M ${x1} ${base} L ${x1} ${base-14} L ${x1+24} ${base-14} L ${x1+34} ${base}"/><circle class="dot" cx="${x1+46}" cy="${base-7}" r="5"/>`;
+      s+=`<path class="inner" d="M ${x2} ${base} L ${x2} ${base-14} L ${x2-24} ${base-14} L ${x2-34} ${base}"/><circle class="dot" cx="${x2-46}" cy="${base-7}" r="5"/>`;
+    }
+    s+=`</svg>`;
+    return s;
+  }
+  const {innerW,innerH,center,side,vent,effH}=calc(d);
+  const m=d.manual||{};
+  const W=d.w,H=effH,dw=d.dw,dh=d.dh,handle=d.handle;
+  const left=180,top=110,drawW=500;
+  const scale=drawW/innerW;
+  const drawH=innerH*scale;
+  const ox=left-((W-innerW)/2)*scale;
+  const oy=top-((H-innerH)/2)*scale;
+  const ow=W*scale, oh=H*scale;
+  const innerRight=left+drawW;
+  const x1=left+side*scale;
+  const x2=x1+center*scale;
+  const base=top+drawH;
+  const ventY=top+vent*scale;
+  const mid=(x1+x2)/2;
+  const fmt=n=>Number(n.toFixed(1)).toString().replace('.0','');
+  const L=(manualVal,calcVal)=>manualVal!=null&&manualVal!==''?String(manualVal):fmt(calcVal);
+  const handlePx=handle*scale;
+  const VB_W=920, VB_H=Math.max(720,drawH+280);
+  let s=`<svg viewBox="0 0 ${VB_W} ${VB_H}" xmlns="http://www.w3.org/2000/svg">`;
+  s+=`<defs><style>.frame{fill:none;stroke:#111;stroke-width:2.5}.inner{fill:none;stroke:#111;stroke-width:2}.txt{font:30px Arial;font-weight:800;fill:#111}.small{font:28px Arial;font-weight:800;fill:#111}.handle{stroke:#111;stroke-width:2.2;fill:none}.dot{fill:#111}.lock{fill:none;stroke:#111;stroke-width:2}</style></defs>`;
+  s+=`<rect class="frame" x="${ox}" y="${oy}" width="${ow}" height="${oh}"/>`;
+  s+=`<rect class="inner" x="${left}" y="${top}" width="${drawW}" height="${drawH}"/>`;
+  s+=`<line class="inner" x1="${x1}" y1="${top}" x2="${x1}" y2="${base}"/>`;
+  s+=`<line class="inner" x1="${x2}" y1="${top}" x2="${x2}" y2="${base}"/>`;
+  s+=`<line class="inner" x1="${x1}" y1="${ventY}" x2="${x2}" y2="${ventY}"/>`;
+  s+=`<line class="inner" x1="${mid}" y1="${ventY}" x2="${mid}" y2="${base}"/>`;
+  s+=`<path class="inner" d="M ${x1-20} ${ventY-7} L ${x1-2} ${ventY-7} L ${x1+10} ${ventY} L ${x1-2} ${ventY+7} L ${x1-20} ${ventY+7} Z"/>`;
+  s+=`<circle class="dot" cx="${x1-28}" cy="${ventY-10}" r="5"/><circle class="dot" cx="${x1-28}" cy="${ventY+10}" r="5"/>`;
+  s+=`<circle class="dot" cx="${x1+18}" cy="${ventY-10}" r="5"/><circle class="dot" cx="${x1+18}" cy="${ventY+10}" r="5"/>`;
+  s+=`<path class="inner" d="M ${x2+20} ${ventY-7} L ${x2+2} ${ventY-7} L ${x2-10} ${ventY} L ${x2+2} ${ventY+7} L ${x2+20} ${ventY+7} Z"/>`;
+  s+=`<circle class="dot" cx="${x2-18}" cy="${ventY-10}" r="5"/><circle class="dot" cx="${x2-18}" cy="${ventY+10}" r="5"/>`;
+  s+=`<circle class="dot" cx="${x2+28}" cy="${ventY-10}" r="5"/><circle class="dot" cx="${x2+28}" cy="${ventY+10}" r="5"/>`;
+  const hx1=(x1+mid)/2, hx2=(mid+x2)/2;
+  const doorMidY=ventY+dh*scale/2;
+  const hy1=doorMidY-handlePx/2, hy2=doorMidY+handlePx/2;
+  for(const x of [hx1,hx2]){
+    s+=`<line class="handle" x1="${x}" y1="${hy1}" x2="${x}" y2="${hy2}"/>`;
+    s+=`<circle class="dot" cx="${x}" cy="${hy1}" r="6"/><circle class="dot" cx="${x}" cy="${hy2}" r="6"/>`;
+  }
+  if(d.lockType==='ROUND'){
+    s+=`<ellipse class="lock" cx="${mid}" cy="${doorMidY}" rx="34" ry="24"/>`;
+    s+=`<circle class="dot" cx="${mid-12}" cy="${doorMidY}" r="5"/><circle class="dot" cx="${mid+12}" cy="${doorMidY}" r="5"/>`;
+  } else {
+    const lw=30, lh=68;
+    s+=`<rect class="lock" x="${mid-lw/2}" y="${doorMidY-lh/2}" width="${lw}" height="${lh}"/>`;
+  }
+  s+=`<text class="small" x="${hx1-52}" y="${doorMidY+10}" text-anchor="middle">${L(m.handle,handle)}</text>`;
+  s+=`<text class="small" x="${hx2+52}" y="${doorMidY+10}" text-anchor="middle">${L(m.handle,handle)}</text>`;
+  s+=`<path class="inner" d="M ${x1} ${base} L ${x1} ${base-14} L ${x1+24} ${base-14} L ${x1+34} ${base}"/>`;
+  s+=`<circle class="dot" cx="${x1+46}" cy="${base-7}" r="5"/>`;
+  s+=`<path class="inner" d="M ${x2} ${base} L ${x2} ${base-14} L ${x2-24} ${base-14} L ${x2-34} ${base}"/>`;
+  s+=`<circle class="dot" cx="${x2-46}" cy="${base-7}" r="5"/>`;
+  s+=`<text class="small" x="${x1+42}" y="${top+vent*scale/2+10}">${L(m.vent,vent)}</text>`;
+  const yTop=top-28;
+  s+=`<text class="txt" x="${(x1+x2)/2}" y="${yTop}" text-anchor="middle">${L(m.center,center)}</text>`;
+  const yB=base+52;
+  s+=`<text class="txt" x="${(left+x1)/2}" y="${yB}" text-anchor="middle">${L(m.side,side)}</text>`;
+  s+=`<text class="txt" x="${(x1+mid)/2}" y="${yB}" text-anchor="middle">${L(m.doorW,dw)}</text>`;
+  s+=`<text class="txt" x="${(mid+x2)/2}" y="${yB}" text-anchor="middle">${L(m.doorW,dw)}</text>`;
+  s+=`<text class="txt" x="${(x2+innerRight)/2}" y="${yB}" text-anchor="middle">${L(m.side,side)}</text>`;
+  const xDoorH=(left+x1)/2;
+  s+=`<text class="txt" transform="translate(${xDoorH},${ventY+dh*scale/2}) rotate(-90)" text-anchor="middle">Door Height ${L(m.doorH,dh)}</text>`;
+  const xR=innerRight+62;
+  s+=`<text class="txt" transform="translate(${xR},${top+drawH/2}) rotate(-90)" text-anchor="middle">${L(m.total,innerH)}</text>`;
+  s+=`</svg>`;
+  return s;
+}
+function render(){
+  const list=$('jobList'); list.innerHTML='';
+  $('toggleListBtn').textContent=`ONA / EDIT LIST (${jobs.length} michoro) ${listOpen?'▲':'▼'}`;
+  if(!jobs.length){list.innerHTML='<div class="empty">No drawings added yet.</div>';}
+  jobs.forEach(d=>{
+    const c=calc(d);
+    const m=d.manual||{};
+    const el=document.createElement('div'); el.className='job';
+    const title=d.blank||!d.w?`MCHORO BILA VIPIMO`:`<strong>${d.w} × ${c.effH} mm</strong>`;
+    const sub=d.blank||!d.w?`Jaza details kwa mkono hapa chini, bonyeza SAVE.`:`<small>Original: ${d.w} × ${d.h} · Reduction: ${c.ventRed||0} · Door: ${d.dw} × ${d.dh} (Standard) · Vent: ${c.vent} · Fixed: ${c.side.toFixed(1)} each · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
+    el.innerHTML=`<div class="job-top"><div class="letter">${esc(d.ref)}</div><div>${title}${sub}</div><div><button class="editBtn" data-edit="${d.id}">EDIT</button> <button data-del="${d.id}">×</button></div></div>
+    <div class="manual">
+      <div><label>VENT (kwa mkono)</label><input data-m="vent" value="${esc(m.vent??'')}"></div>
+      <div><label>FIXED SIDE (kwa mkono)</label><input data-m="side" value="${esc(m.side??'')}"></div>
+      <div><label>CENTRE (kwa mkono)</label><input data-m="center" value="${esc(m.center??'')}"></div>
+      <div><label>DOOR HEIGHT (kwa mkono)</label><input data-m="doorH" value="${esc(m.doorH??'')}"></div>
+      <div><label>TOTAL HEIGHT (kwa mkono)</label><input data-m="total" value="${esc(m.total??'')}"></div>
+      <div><label>HANDLE (kwa mkono)</label><input data-m="handle" value="${esc(m.handle??'')}"></div>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:8px"><button class="saveBtn" data-save="${d.id}">SAVE - Onyesha kwenye mchoro</button><button class="editBtn" data-clearmanual="${d.id}">Rudisha Hesabu za Mfumo</button></div>`;
+    list.appendChild(el);
+  });
+  list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+    const d=jobs.find(x=>x.id===b.dataset.edit); if(!d) return; selectedId=d.id;
+    $('width').value=d.w||''; $('height').value=d.h||''; $('doorW').value=d.dw||''; $('doorH').value=d.dh||''; $('handleL').value=d.handle||''; $('ventRed').value=d.ventRed||0; $('glass').value=d.glass||''; $('lockType').value=d.lockType||'BOX';
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+  list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{jobs=jobs.filter(x=>x.id!==b.dataset.del); if(selectedId===b.dataset.del) selectedId=null; render();});
+  list.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{
+    const d=jobs.find(x=>x.id===b.dataset.save); if(!d) return;
+    const card=b.closest('.job');
+    const manual={};
+    card.querySelectorAll('[data-m]').forEach(inp=>{const v=inp.value.trim(); if(v!=='') manual[inp.dataset.m]=v;});
+    d.manual=manual; render();
+  });
+  list.querySelectorAll('[data-clearmanual]').forEach(b=>b.onclick=()=>{const d=jobs.find(x=>x.id===b.dataset.clearmanual); if(!d) return; d.manual={}; render();});
+  renderPages();
+}
+function renderPages(){
+  const target=$('pages'); target.innerHTML='';
+  if(!jobs.length){target.innerHTML='<div class="empty">Drawings preview will appear here.</div>';return;}
+  const per=PER_PAGE;
+  for(let p=0;p<jobs.length;p+=per){
+    const page=document.createElement('section'); page.className='page';
+    jobs.slice(p,p+per).forEach(d=>{
+      const c=calc(d);
+      const title=d.blank||!d.w?'':`${esc(d.w)} × ${esc(c.effH)}`;
+      const sub=d.blank||!d.w?'':`${esc(d.glass||'')} - ${esc(d.lockType||'BOX')} LOCK`;
+      const card=document.createElement('article'); card.className='drawing';
+      card.innerHTML=`<div class="drawing-title">${title}</div><div class="drawing-sub">${sub}</div>${drawingSVG(d)}`;
+      page.appendChild(card);
+    });
+    target.appendChild(page);
+  }
+}
+$('renumberBtn').onclick=()=>{jobs.forEach((d,i)=>d.ref=String.fromCharCode(65+i));render();};
+$('deleteAllBtn').onclick=()=>{if(confirm('Delete all drawings?')){jobs=[];selectedId=null;render();}};
+$('perPage').onchange=()=>{$('perPage').value=6;renderPages();};
+$('printBtn').onclick=()=>{if(!jobs.length) return alert('Add at least one drawing first.'); window.print();};
+addJob({ref:'A',w:2955,h:2770,dw:900,dh:2110,handle:600,ventRed:0,manual:{},glass:'12MM CLEAR TEMPERED',lockType:'BOX'});
+addJob({ref:'B',w:2455,h:3665,dw:800,dh:2200,handle:500,ventRed:0,manual:{},glass:'12MM CLEAR TEMPERED',lockType:'ROUND'});
+})();
+</script>
+</body>
+</html>

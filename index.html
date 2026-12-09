@@ -40,6 +40,7 @@ main{max-width:1200px;margin:20px auto;padding:0 14px}
 .job button.editBtn{background:#e8eef4;color:#18334b}
 #pages{margin-top:18px}
 .page{background:#fff;width:210mm;margin:0 auto 18px;padding:2mm;box-shadow:0 4px 22px #10243b18;page-break-after:always;break-after:page;font-size:0;display:grid;grid-template-columns:1fr 1fr;gap:2mm}
+.page-title{grid-column:1/-1;text-align:center;font-weight:900;font-size:20px;color:#111;line-height:1.2;padding:2mm 0 1mm 0}
 .drawing{display:flex;flex-direction:column;vertical-align:top;width:auto;height:auto;margin:0;border:1px solid #d7dde4;padding:1mm 1mm 0.5mm 1mm;overflow:hidden;font-size:16px}
 .drawing-title{text-align:center;font-weight:900;font-size:19px;margin:0;line-height:1.1;min-height:19px}
 .drawing svg{display:block;width:100%!important;height:auto!important;flex:none!important}
@@ -53,6 +54,7 @@ main{max-width:1200px;margin:20px auto;padding:0 14px}
   #pages{margin:0!important;padding:0!important}
   .page{width:210mm!important;margin:0!important;padding:2mm!important;box-shadow:none!important;border:0!important;page-break-after:always!important;break-after:page!important;overflow:hidden!important}
   .page:last-child{page-break-after:auto!important;break-after:auto!important}
+  .page-title{font-size:20px!important}
   .drawing{break-inside:avoid!important;page-break-inside:avoid!important;overflow:hidden!important}
 }
 </style>
@@ -81,6 +83,7 @@ main{max-width:1200px;margin:20px auto;padding:0 14px}
 <div class="field"><label>VENT REDUCTION</label><input id="ventRed" type="number" value="0"></div>
 <div class="field"><label>GLASS TYPE</label><input id="glass" value="" placeholder="Andika ukitaka - sio lazima"></div>
 <div class="field"><label>A4 MOJA = MICHORO 6</label><input id="perPage" type="number" value="6" readonly style="background:#e8eef4;font-weight:800"></div>
+<div class="field"><label>PAGE TITLE - INAONEKANA KWENYE PAGES ZOTE</label><input id="pageTitle" value="" placeholder="Andika title yako hapa"></div>
 </div>
 <div class="actions"><button class="btn cyan" id="addBtn">ADD DRAWING</button><button class="btn" id="addBlankBtn">ADD MCHORO BILA VIPIMO</button><button class="btn light" id="updateBtn">UPDATE SELECTED</button><button class="btn light" id="clearFormBtn">CLEAR</button></div>
 <p id="formulaNote" style="font-size:11px;color:#64748b;margin:10px 0 0"></p>
@@ -151,7 +154,6 @@ function addJob(data){jobs.push({...data,id:uid()});render();}
 $('addBtn').onclick=()=>{selectedId=null;try{addJob(readForm());}catch(e){alert(e.message);}};
 $('addBlankBtn').onclick=()=>{
   selectedId=null;
-  // HAIKUPELEKI POPOTE TENA - inabaki hapa hapa unapohesabu, unaendelea kuweka michoro mingine
   addJob({ref:nextRef(),w:STD.w,h:STD.h,dw:STD.dw,dh:STD.dh,handle:STD.handle,ventRed:0,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,blank:true,mode:currentMode});
 };
 $('updateBtn').onclick=()=>{
@@ -187,6 +189,8 @@ $('batchBtn').onclick=()=>{
   $('batchInput').value='';
   if(errors.length) alert(added+' added. Angalia:\n'+errors.join('\n'));
 };
+// PAGE TITLE - ukiandika hapa, inatokea juu ya kila page mara moja, hakuna kupelekwa popote
+$('pageTitle').addEventListener('input',()=>{renderPages();});
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));}
 function drawingSVG(d){
   const mode=d.mode||currentMode;
@@ -336,10 +340,8 @@ function render(){
   list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
     const d=jobs.find(x=>x.id===b.dataset.edit); if(!d) return; selectedId=d.id;
     setMode(d.mode||currentMode);
-    // KAMA MCHORO WENYE VIPIMO KABISA - inapakua tu kwenye form, HAIKUPELEKI JUU, haifuti chochote
     $('width').value=d.w||''; $('height').value=d.h||''; $('doorW').value=d.dw||''; $('doorH').value=d.dh||'';
     $('handleL').value=d.handle||''; $('ventRed').value=d.ventRed||0; $('glass').value=d.glass||''; $('lockType').value=d.lockType||'BOX';
-    // HAKUNA scrollTo hapa - unabaki pale pale, unaendelea kuweka michoro mingine
   });
   list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{jobs=jobs.filter(x=>x.id!==b.dataset.del); if(selectedId===b.dataset.del) selectedId=null; render();});
   renderPages();
@@ -347,8 +349,14 @@ function render(){
 function renderPages(){
   const target=$('pages'); target.innerHTML='';
   if(!jobs.length){target.innerHTML='<div class="empty">Drawings preview will appear here.</div>';return;}
+  const pageTitle=$('pageTitle').value.trim();
   for(let p=0;p<jobs.length;p+=PER_PAGE){
     const page=document.createElement('section'); page.className='page';
+    // TITLE INAONEKANA KWENYE KILA PAGE - Page 1, Page 2, zote - kama hujaandika chochote, haionekani
+    if(pageTitle){
+      const t=document.createElement('div'); t.className='page-title'; t.textContent=pageTitle;
+      page.appendChild(t);
+    }
     jobs.slice(p,p+PER_PAGE).forEach(d=>{
       const c=calc(d);
       const title=d.blank?'':`${esc(d.w)} × ${esc(c.effH)}`;

@@ -151,8 +151,8 @@ function addJob(data){jobs.push({...data,id:uid()});render();}
 $('addBtn').onclick=()=>{selectedId=null;try{addJob(readForm());}catch(e){alert(e.message);}};
 $('addBlankBtn').onclick=()=>{
   selectedId=null;
+  // HAIKUPELEKI POPOTE TENA - inabaki hapa hapa unapohesabu, unaendelea kuweka michoro mingine
   addJob({ref:nextRef(),w:STD.w,h:STD.h,dw:STD.dw,dh:STD.dh,handle:STD.handle,ventRed:0,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,blank:true,mode:currentMode});
-  document.getElementById('pages').scrollIntoView({behavior:'smooth'});
 };
 $('updateBtn').onclick=()=>{
   if(!selectedId){alert('Chagua mchoro kwanza - bonyeza ONA / EDIT LIST, halafu EDIT.');return;}
@@ -323,7 +323,7 @@ function render(){
     const c=calc(d);
     const el=document.createElement('div'); el.className='job';
     const modeLabel=MODES[d.mode||currentMode].label;
-    const title=d.blank?`${modeLabel} <small>(bila vipimo - bonyeza EDIT, jaza kwenye form juu)</small>`:`<strong>${d.w} × ${c.effH} mm - ${modeLabel}</strong>`;
+    const title=d.blank?`${modeLabel} <small>(bila vipimo)</small>`:`<strong>${d.w} × ${c.effH} mm - ${modeLabel}</strong>`;
     let sub='';
     if(d.blank) sub=``;
     else if(d.mode==='221') sub=`<small>Original: ${d.w} × ${d.h} · Door: ${d.dw} × ${d.dh} · Vent: ${c.vent} · Fixed: ${noDec(c.fixEach)} each · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
@@ -336,10 +336,10 @@ function render(){
   list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
     const d=jobs.find(x=>x.id===b.dataset.edit); if(!d) return; selectedId=d.id;
     setMode(d.mode||currentMode);
-    if(d.blank){ $('width').value=''; $('height').value=''; $('doorW').value=''; $('doorH').value=''; }
-    else { $('width').value=d.w||''; $('height').value=d.h||''; $('doorW').value=d.dw||''; $('doorH').value=d.dh||''; }
+    // KAMA MCHORO WENYE VIPIMO KABISA - inapakua tu kwenye form, HAIKUPELEKI JUU, haifuti chochote
+    $('width').value=d.w||''; $('height').value=d.h||''; $('doorW').value=d.dw||''; $('doorH').value=d.dh||'';
     $('handleL').value=d.handle||''; $('ventRed').value=d.ventRed||0; $('glass').value=d.glass||''; $('lockType').value=d.lockType||'BOX';
-    window.scrollTo({top:0,behavior:'smooth'});
+    // HAKUNA scrollTo hapa - unabaki pale pale, unaendelea kuweka michoro mingine
   });
   list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{jobs=jobs.filter(x=>x.id!==b.dataset.del); if(selectedId===b.dataset.del) selectedId=null; render();});
   renderPages();

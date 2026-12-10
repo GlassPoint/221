@@ -109,18 +109,19 @@ const $=id=>document.getElementById(id);
 let jobs=[],selectedId=null,listOpen=false;
 let currentMode='221';
 const MODES={
- '221':{label:'221 - 2 Door + 2 Fix + Vent',desc:'Sasa uko kwenye: 221 - 2 Door + 2 Fix + Vent. FIX pande zote mbili, VENT juu ya milango tu.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = Fixed Height - Door Height - 8. FIX kila upande = (Width - 24 - Center) / 2. Center = 2 x Door Width + 5.'},
- '211':{label:'211 - 2 Door + 1 Fix + Vent',desc:'Sasa uko kwenye: 211 - 2 Door + 1 Fix + Vent. FIX 1 kulia tu, VENT juu ya milango tu.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = Fixed Height - Door Height - 8. FIX (1 kulia) = Width - 24 - Center. Center = 2 x Door Width + 5.'},
- '201':{label:'201 - 2 Door + Vent',desc:'Sasa uko kwenye: 201 - 2 Door + Vent. HAKUNA FIX, VENT inakwenda kote.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = Fixed Height - Door Height - 8. CENTER = Width - 24 (hakuna FIX).'},
- '200':{label:'200 - 2 Door Only',desc:'Sasa uko kwenye: 200 - 2 Door tu. HAKUNA FIX, HAKUNA VENT.',formula:'Fixed Height = Height - 15 + Vent Reduction. Door Height = Fixed Height (hakuna Vent). CENTER = Width - 24.'},
- '100':{label:'100 - 1 Door + Vent',desc:'Sasa uko kwenye: 100 - 1 Door + Vent. Mlango 1 tu + Kioo cha juu. Top Width = Width - 10, Bottom Width = Width - 15, Vent = Height - 15 - Door Height.',formula:'Inner Height = Height - 15. Vent = Inner Height - Door Height. Top Width = Width - 10. Bottom Width = Width - 15.'},
- '121':{label:'121 - 1 Door + 2 Fix + Vent',desc:'Sasa uko kwenye: 121 - 1 Door + 2 Fix + Vent. Mlango 1 katikati, FIX kushoto na kulia, VENT juu ya mlango tu.',formula:'Inner Width = Width - 24. Inner Height = Height - 15. Vent = Inner Height - Door Height - 8. FIX kila upande = (Inner Width - Door Width) / 2.'}
+ '221':{label:'221 - 2 Door + 2 Fix + Vent',desc:'Sasa uko kwenye: 221 - 2 Door + 2 Fix + Vent. FIX pande zote mbili, VENT juu ya milango tu.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = FLOOR(Fixed Height - Door Height - 8). Center = 2 x Door Width + 5. FIX kila upande = FLOOR((Width - 24 - Center - 2) / 2).'},
+ '211':{label:'211 - 2 Door + 1 Fix + Vent',desc:'Sasa uko kwenye: 211 - 2 Door + 1 Fix + Vent. FIX 1 kulia tu, VENT juu ya milango tu.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = FLOOR(Fixed Height - Door Height - 8). Center = 2 x Door Width + 5. FIX (1 kulia) = FLOOR(Width - 24 - Center - 2).'},
+ '201':{label:'201 - 2 Door + Vent',desc:'Sasa uko kwenye: 201 - 2 Door + Vent. HAKUNA FIX, VENT inakwenda kote.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = FLOOR(Fixed Height - Door Height - 8). CENTER = Width - 24 (hakuna FIX).'},
+ '200':{label:'200 - 2 Door Only',desc:'Sasa uko kwenye: 200 - 2 Door tu. HAKUNA FIX, HAKUNA VENT.',formula:'Fixed Height = Height - 15 + Vent Reduction. Door Height = FLOOR(Fixed Height) (hakuna Vent). CENTER = Width - 24.'},
+ '100':{label:'100 - 1 Door + Vent',desc:'Sasa uko kwenye: 100 - 1 Door + Vent. Mlango 1 tu + Kioo cha juu. Top Width = FLOOR(Width - 10), Bottom Width = FLOOR(Width - 15), Vent = FLOOR(Height - 15 - Door Height).',formula:'Inner Height = Height - 15. Vent = FLOOR(Inner Height - Door Height). Top Width = FLOOR(Width - 10). Bottom Width = FLOOR(Width - 15).'},
+ '121':{label:'121 - 1 Door + 2 Fix + Vent',desc:'Sasa uko kwenye: 121 - 1 Door + 2 Fix + Vent. Mlango 1 katikati, FIX kushoto na kulia, VENT juu ya mlango tu.',formula:'Inner Width = Width - 24. Inner Height = Height - 15. Vent = FLOOR(Inner Height - Door Height - 8). FIX kila upande = FLOOR((Inner Width - Door Width - 2) / 2).'}
 };
 const num=id=>{const v=Number($(id).value);return Number.isFinite(v)?v:0;};
-const CH_W=24, CH_H=15, VENT_CLEAR=8, GAP=5, PER_PAGE=6;
-const noDec=n=>String(Math.floor(Number(n)||0));
+// SHERIA YA SENIOR: Hakuna rounding up. 606.1 hadi 606.9 zote ni 606. .5 haipandi. GAP inabaki 5.
+const fl=n=>Math.floor(Number(n)+0.000001);
+const CH_W=24, CH_H=15, VENT_CLEAR=8, GAP=5, FIX_CLEAR=2, PER_PAGE=6;
+const noDec=n=>String(fl(n));
 const STD={w:2955,h:2770,dw:900,dh:2110,handle:600};
-// REKEBISHO 2: SIZE YA MICHORO YOTE - FIXED KAMA WA KULIA - 680 x 620, vipimo ndio vitofautishe sio ukubwa
 const FIX_W=680, FIX_H=620;
 function setMode(mode){
   currentMode=mode;
@@ -133,17 +134,17 @@ document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>setMode(b.datase
 function calc(d){
   const mode=d.mode||currentMode;
   const ventRed=d.ventRed||0;
-  const effH=(d.h||0)+ventRed;
-  const innerW=(d.w||0)-CH_W;
-  const innerH=effH-CH_H;
+  const effH=(d.w||0) ? (d.h||0)+ventRed : 0;
+  const innerW=fl((d.w||0)-CH_W);
+  const innerH=fl(effH-CH_H);
   let center, fix, fixEach, vent, doorH, topW=0, botW=0;
-  if(mode==='221'){ center=2*(d.dw||0)+GAP; fixEach=Math.floor((innerW-center)/2); fix=fixEach; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
-  else if(mode==='211'){ center=2*(d.dw||0)+GAP; fix=Math.floor(innerW-center); fixEach=fix; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
-  else if(mode==='201'){ center=innerW; fix=0; fixEach=0; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
-  else if(mode==='100'){ topW=Math.floor((d.w||0)-10); botW=Math.floor((d.w||0)-15); center=topW; fix=0; fixEach=0; vent=Math.floor(innerH-(d.dh||0)); doorH=d.dh||0; }
-  else if(mode==='121'){ center=d.dw||0; fixEach=Math.floor((innerW-center)/2); fix=fixEach; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
-  else { center=innerW; fix=0; fixEach=0; vent=0; doorH=Math.floor(innerH); }
-  return {innerW:Math.floor(innerW),innerH:Math.floor(innerH),center:Math.floor(center),fix:Math.floor(fix),fixEach:Math.floor(fixEach),vent:Math.floor(vent),doorH:Math.floor(doorH),ventRed,effH:Math.floor(effH),mode,topW,botW};
+  if(mode==='221'){ center=fl(2*(d.dw||0)+GAP); fixEach=fl((innerW-center-FIX_CLEAR)/2); fix=fixEach; vent=fl(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
+  else if(mode==='211'){ center=fl(2*(d.dw||0)+GAP); fix=fl(innerW-center-FIX_CLEAR); fixEach=fix; vent=fl(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
+  else if(mode==='201'){ center=fl(innerW); fix=0; fixEach=0; vent=fl(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
+  else if(mode==='100'){ topW=fl((d.w||0)-10); botW=fl((d.w||0)-15); center=topW; fix=0; fixEach=0; vent=fl(innerH-(d.dh||0)); doorH=d.dh||0; }
+  else if(mode==='121'){ center=fl(d.dw||0); fixEach=fl((innerW-center-FIX_CLEAR)/2); fix=fixEach; vent=fl(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
+  else { center=fl(innerW); fix=0; fixEach=0; vent=0; doorH=fl(innerH); }
+  return {innerW:fl(innerW),innerH:fl(innerH),center:fl(center),fix:fl(fix),fixEach:fl(fixEach),vent:fl(vent),doorH:fl(doorH),ventRed,effH:fl(effH),mode,topW:fl(topW),botW:fl(botW)};
 }
 function nextRef(){return String.fromCharCode(65+jobs.length);}
 function readForm(){
@@ -153,7 +154,7 @@ function readForm(){
     if(dh<=0) throw Error('Weka Door Height.');
     const c=calc({w,h,dw:0,dh,ventRed,mode:'100'});
     if(c.vent<=0) throw Error('Vent imeisha - Height ndogo sana.');
-    return {ref:nextRef(),w,h,dw:Math.floor(w-10),dh,handle,ventRed,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:'100'};
+    return {ref:nextRef(),w,h,dw:fl(w-10),dh,handle,ventRed,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:'100'};
   }
   if(dw<=0||dh<=0||handle<=0) throw Error('Weka Door Width, Door Height na Handle.');
   const c=calc({w,h,dw,dh,ventRed,mode:currentMode});
@@ -215,7 +216,6 @@ function drawingSVG(d){
   const {innerW,innerH,center,fix,fixEach,vent,effH}=c;
   const m=d.manual||{};
   const W=dd.w,H=effH,dw=dd.dw,dh=dd.dh,handle=dd.handle;
-  // ===== 100 - FIXED SIZE 680x620 + VIDOT 4 TU =====
   if(mode==='100'){
     const topW=c.topW, botW=c.botW;
     const left=100,top=50,drawW=FIX_W,drawH=FIX_H;
@@ -229,7 +229,6 @@ function drawingSVG(d){
     s+=`<rect class="frame" x="${ox}" y="${oy}" width="${ow}" height="${oh}"/>`;
     s+=`<rect class="inner" x="${left}" y="${top}" width="${drawW}" height="${drawH}"/>`;
     s+=`<line class="inner" x1="${left}" y1="${ventY}" x2="${left+drawW}" y2="${ventY}"/>`;
-    // REKEBISHO 1: VIDOT 4 TU - 2 juu (kushoto/kulia) + 2 pembeni - CHA KATI KATI CHIMEFUTWA
     s+=`<circle class="dot" cx="${left+30}" cy="${top+18}" r="5"/>`;
     s+=`<circle class="dot" cx="${left+drawW-30}" cy="${top+18}" r="5"/>`;
     s+=`<circle class="dot" cx="${left+14}" cy="${top+vent*scaleY/2}" r="5"/><circle class="dot" cx="${left+drawW-14}" cy="${top+vent*scaleY/2}" r="5"/>`;
@@ -247,7 +246,6 @@ function drawingSVG(d){
     }
     s+=`</svg>`; return s;
   }
-  // ===== 121 - FIXED SIZE PIA =====
   if(mode==='121'){
     const left=100,top=50,drawW=FIX_W,drawH=FIX_H;
     const scaleX=drawW/innerW, scaleY=drawH/innerH;
@@ -303,7 +301,6 @@ function drawingSVG(d){
     }
     s+=`</svg>`; return s;
   }
-  // ===== 221 / 211 / 201 / 200 - SASA PIA FIXED SIZE 680x620 - MCHORO ULE ULE, SIZE TU IMEWEKWA SAWA =====
   const left=100,top=50,drawW=FIX_W,drawH=FIX_H;
   const scaleX=drawW/innerW, scaleY=drawH/innerH;
   const scale=scaleX;
@@ -312,7 +309,7 @@ function drawingSVG(d){
   const base=top+drawH;
   const ventY=top+vent*scaleY;
   const fmt=n=>noDec(n);
-  const L=(manualVal,calcVal)=>manualVal!=null&&manualVal!==''?String(Math.floor(Number(manualVal)||0)):fmt(calcVal);
+  const L=(manualVal,calcVal)=>manualVal!=null&&manualVal!==''?String(fl(Number(manualVal)||0)):fmt(calcVal);
   const handlePx=handle*scaleY;
   const VB_W=880, VB_H=Math.ceil(drawH+102);
   let s=`<svg viewBox="0 0 ${VB_W} ${VB_H}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">`;

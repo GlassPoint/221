@@ -14,7 +14,7 @@ header p{margin:5px 0 0;color:#c9d8e6;font-size:12px}
 main{max-width:1200px;margin:20px auto;padding:0 14px}
 .panel{background:#fff;border:1px solid #dce4ec;border-radius:12px;padding:16px;margin-bottom:15px}
 .panel h2{font-size:15px;margin:0 0 13px;color:#123b5d}
-.mode-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.mode-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
 .mode-btn{border:2px solid #123b5d;background:#fff;color:#123b5d;border-radius:10px;padding:14px 6px;cursor:pointer;text-align:center}
 .mode-btn b{font-size:22px;display:block}
 .mode-btn span{font-size:11px;color:#64748b}
@@ -45,7 +45,7 @@ main{max-width:1200px;margin:20px auto;padding:0 14px}
 .drawing-title{text-align:center;font-weight:900;font-size:19px;margin:0;line-height:1.1;min-height:19px}
 .drawing svg{display:block;width:100%!important;height:auto!important;flex:none!important}
 .empty{color:#8793a1;text-align:center;padding:30px;font-size:13px}
-@media(max-width:760px){.fields{grid-template-columns:repeat(2,1fr)}.batch{grid-template-columns:1fr}.page{width:100%;padding:3%;grid-template-columns:1fr 1fr}.mode-bar{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.fields{grid-template-columns:repeat(2,1fr)}.batch{grid-template-columns:1fr}.page{width:100%;padding:3%;grid-template-columns:1fr 1fr}.mode-bar{grid-template-columns:repeat(3,1fr)}}
 @page{size:A4 portrait;margin:0}
 @media print{
   html,body{margin:0!important;padding:0!important;background:#fff!important}
@@ -69,6 +69,8 @@ main{max-width:1200px;margin:20px auto;padding:0 14px}
 <button class="mode-btn" data-mode="211"><b>211</b><span>2 Door · 1 Fix · 1 Vent</span></button>
 <button class="mode-btn" data-mode="201"><b>201</b><span>2 Door · 0 Fix · 1 Vent</span></button>
 <button class="mode-btn" data-mode="200"><b>200</b><span>2 Door · 0 Fix · 0 Vent</span></button>
+<button class="mode-btn" data-mode="100"><b>100</b><span>1 Door · 0 Fix · 1 Vent</span></button>
+<button class="mode-btn" data-mode="121"><b>121</b><span>1 Door · 2 Fix · 1 Vent</span></button>
 </div>
 <p id="modeDesc" style="font-size:12px;color:#123b5d;font-weight:700;margin:0">Sasa uko kwenye: 221 - 2 Door + 2 Fix + Vent. FIX pande zote mbili, VENT juu ya milango tu.</p>
 </section>
@@ -110,7 +112,9 @@ const MODES={
  '221':{label:'221 - 2 Door + 2 Fix + Vent',desc:'Sasa uko kwenye: 221 - 2 Door + 2 Fix + Vent. FIX pande zote mbili, VENT juu ya milango tu.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = Fixed Height - Door Height - 8. FIX kila upande = (Width - 24 - Center) / 2. Center = 2 x Door Width + 5.'},
  '211':{label:'211 - 2 Door + 1 Fix + Vent',desc:'Sasa uko kwenye: 211 - 2 Door + 1 Fix + Vent. FIX 1 kulia tu, VENT juu ya milango tu.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = Fixed Height - Door Height - 8. FIX (1 kulia) = Width - 24 - Center. Center = 2 x Door Width + 5.'},
  '201':{label:'201 - 2 Door + Vent',desc:'Sasa uko kwenye: 201 - 2 Door + Vent. HAKUNA FIX, VENT inakwenda kote.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = Fixed Height - Door Height - 8. CENTER = Width - 24 (hakuna FIX).'},
- '200':{label:'200 - 2 Door Only',desc:'Sasa uko kwenye: 200 - 2 Door tu. HAKUNA FIX, HAKUNA VENT.',formula:'Fixed Height = Height - 15 + Vent Reduction. Door Height = Fixed Height (hakuna Vent). CENTER = Width - 24.'}
+ '200':{label:'200 - 2 Door Only',desc:'Sasa uko kwenye: 200 - 2 Door tu. HAKUNA FIX, HAKUNA VENT.',formula:'Fixed Height = Height - 15 + Vent Reduction. Door Height = Fixed Height (hakuna Vent). CENTER = Width - 24.'},
+ '100':{label:'100 - 1 Door + Vent',desc:'Sasa uko kwenye: 100 - 1 Door + Vent. Mlango 1 tu + Kioo cha juu. Top Width = Width - 10, Bottom Width = Width - 15, Vent = Height - 15 - Door Height.',formula:'Inner Height = Height - 15. Vent = Inner Height - Door Height. Top Width = Width - 10. Bottom Width = Width - 15.'},
+ '121':{label:'121 - 1 Door + 2 Fix + Vent',desc:'Sasa uko kwenye: 121 - 1 Door + 2 Fix + Vent. Mlango 1 katikati, FIX kushoto na kulia, VENT juu ya mlango tu.',formula:'Inner Width = Width - 24. Inner Height = Height - 15. Vent = Inner Height - Door Height - 8. FIX kila upande = (Inner Width - Door Width) / 2.'}
 };
 const num=id=>{const v=Number($(id).value);return Number.isFinite(v)?v:0;};
 const CH_W=24, CH_H=15, VENT_CLEAR=8, GAP=5, PER_PAGE=6;
@@ -130,22 +134,30 @@ function calc(d){
   const effH=(d.h||0)+ventRed;
   const innerW=(d.w||0)-CH_W;
   const innerH=effH-CH_H;
-  let center, fix, fixEach, vent, doorH;
+  let center, fix, fixEach, vent, doorH, topW=0, botW=0;
   if(mode==='221'){ center=2*(d.dw||0)+GAP; fixEach=Math.floor((innerW-center)/2); fix=fixEach; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
   else if(mode==='211'){ center=2*(d.dw||0)+GAP; fix=Math.floor(innerW-center); fixEach=fix; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
   else if(mode==='201'){ center=innerW; fix=0; fixEach=0; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
+  else if(mode==='100'){ topW=Math.floor((d.w||0)-10); botW=Math.floor((d.w||0)-15); center=topW; fix=0; fixEach=0; vent=Math.floor(innerH-(d.dh||0)); doorH=d.dh||0; }
+  else if(mode==='121'){ center=d.dw||0; fixEach=Math.floor((innerW-center)/2); fix=fixEach; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
   else { center=innerW; fix=0; fixEach=0; vent=0; doorH=Math.floor(innerH); }
-  return {innerW:Math.floor(innerW),innerH:Math.floor(innerH),center:Math.floor(center),fix:Math.floor(fix),fixEach:Math.floor(fixEach),vent:Math.floor(vent),doorH:Math.floor(doorH),ventRed,effH:Math.floor(effH),mode};
+  return {innerW:Math.floor(innerW),innerH:Math.floor(innerH),center:Math.floor(center),fix:Math.floor(fix),fixEach:Math.floor(fixEach),vent:Math.floor(vent),doorH:Math.floor(doorH),ventRed,effH:Math.floor(effH),mode,topW,botW};
 }
 function nextRef(){return String.fromCharCode(65+jobs.length);}
 function readForm(){
   const w=num('width'),h=num('height'),dw=num('doorW'),dh=num('doorH'),handle=num('handleL'),ventRed=num('ventRed');
   if(!w||!h) return {ref:nextRef(),w:0,h:0,dw:0,dh:0,handle:0,ventRed:0,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,blank:true,mode:currentMode};
+  if(currentMode==='100'){
+    if(dh<=0) throw Error('Weka Door Height.');
+    const c=calc({w,h,dw:0,dh,ventRed,mode:'100'});
+    if(c.vent<=0) throw Error('Vent imeisha - Height ndogo sana.');
+    return {ref:nextRef(),w,h,dw:Math.floor(w-10),dh,handle,ventRed,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:'100'};
+  }
   if(dw<=0||dh<=0||handle<=0) throw Error('Weka Door Width, Door Height na Handle.');
   const c=calc({w,h,dw,dh,ventRed,mode:currentMode});
-  if(currentMode==='221' && c.fixEach<=0) throw Error('Width ndogo sana kwa door.');
+  if((currentMode==='221'||currentMode==='121') && c.fixEach<=0) throw Error('Width ndogo sana kwa door.');
   if(currentMode==='211' && c.fix<=0) throw Error('Width ndogo sana kwa door.');
-  if((currentMode==='221'||currentMode==='211'||currentMode==='201') && c.vent<=0) throw Error('Vent Reduction kubwa sana - Vent imeisha.');
+  if((currentMode==='221'||currentMode==='211'||currentMode==='201'||currentMode==='121') && c.vent<=0) throw Error('Vent Reduction kubwa sana - Vent imeisha.');
   if(c.effH<=0) throw Error('Vent Reduction kubwa kuliko Height.');
   return {ref:nextRef(),w,h,dw,dh,handle,ventRed,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:currentMode};
 }
@@ -183,13 +195,14 @@ $('batchBtn').onclick=()=>{
     if(!m){errors.push(line);continue;}
     const d={ref:m[1].trim(),w:+m[2],h:+m[3],dw:num('doorW'),dh:num('doorH'),handle:num('handleL'),ventRed:num('ventRed'),manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:currentMode};
     const c=calc(d);
-    if(c.center<=0){errors.push(line+' (haifiti)');continue;}
+    if(currentMode!=='100' && c.center<=0){errors.push(line+' (haifiti)');continue;}
+    if(currentMode==='100' && c.vent<=0){errors.push(line+' (vent imeisha)');continue;}
+    if(currentMode==='121' && (c.fixEach<=0||c.vent<=0)){errors.push(line+' (haifiti)');continue;}
     addJob(d); added++;
   }
   $('batchInput').value='';
   if(errors.length) alert(added+' added. Angalia:\n'+errors.join('\n'));
 };
-// PAGE TITLE - ukiandika hapa, inatokea juu ya kila page mara moja, hakuna kupelekwa popote
 $('pageTitle').addEventListener('input',()=>{renderPages();});
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));}
 function drawingSVG(d){
@@ -200,6 +213,98 @@ function drawingSVG(d){
   const {innerW,innerH,center,fix,fixEach,vent,effH}=c;
   const m=d.manual||{};
   const W=dd.w,H=effH,dw=dd.dw,dh=dd.dh,handle=dd.handle;
+  // ===== 100 - MPYA PEKE YAKE - HAIJAGUSA YA ZAMANI =====
+  if(mode==='100'){
+    const topW=c.topW, botW=c.botW;
+    const left=100,top=50,drawW=680;
+    const scale=drawW/topW;
+    const drawH=innerH*scale;
+    const ox=left-6,oy=top-6,ow=drawW+12,oh=drawH+12;
+    const base=top+drawH, ventY=top+vent*scale;
+    const VB_W=880, VB_H=Math.ceil(drawH+102);
+    const midX=left+drawW/2, doorMidY=ventY+dh*scale/2;
+    let s=`<svg viewBox="0 0 ${VB_W} ${VB_H}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">`;
+    s+=`<defs><style>.frame{fill:none;stroke:#111;stroke-width:1.5}.inner{fill:none;stroke:#111;stroke-width:1.2}.txt{font:30px Arial;font-weight:800;fill:#111}.small{font:28px Arial;font-weight:800;fill:#111}.handle{stroke:#111;stroke-width:2.2;fill:none}.dot{fill:#111}</style></defs>`;
+    s+=`<rect class="frame" x="${ox}" y="${oy}" width="${ow}" height="${oh}"/>`;
+    s+=`<rect class="inner" x="${left}" y="${top}" width="${drawW}" height="${drawH}"/>`;
+    s+=`<line class="inner" x1="${left}" y1="${ventY}" x2="${left+drawW}" y2="${ventY}"/>`;
+    s+=`<circle class="dot" cx="${left+30}" cy="${top+18}" r="5"/><circle class="dot" cx="${midX}" cy="${top+12}" r="5"/><circle class="dot" cx="${left+drawW-30}" cy="${top+18}" r="5"/>`;
+    s+=`<circle class="dot" cx="${left+14}" cy="${top+vent*scale/2}" r="5"/><circle class="dot" cx="${left+drawW-14}" cy="${top+vent*scale/2}" r="5"/>`;
+    const hy=[ventY+dh*scale*0.2, ventY+dh*scale*0.5, ventY+dh*scale*0.8];
+    for(const y of hy){ s+=`<rect class="inner" x="${left-2}" y="${y-18}" width="16" height="36"/>`; }
+    const hx=left+drawW*0.62;
+    s+=`<line class="handle" x1="${hx}" y1="${doorMidY+20}" x2="${hx+70}" y2="${doorMidY+20}"/>`;
+    s+=`<line class="handle" x1="${hx+70}" y1="${doorMidY+20}" x2="${hx+70}" y2="${doorMidY-50}"/>`;
+    s+=`<circle class="dot" cx="${hx}" cy="${doorMidY+20}" r="6"/><circle class="dot" cx="${hx+70}" cy="${doorMidY+20}" r="6"/><circle class="dot" cx="${hx+70}" cy="${doorMidY-50}" r="6"/>`;
+    if(showNums){
+      s+=`<text class="txt" x="${midX}" y="${top-14}" text-anchor="middle">${topW}</text>`;
+      s+=`<text class="txt" x="${midX}" y="${base+32}" text-anchor="middle">${botW}</text>`;
+      s+=`<text class="small" x="${left+drawW+22}" y="${top+vent*scale/2+10}">${vent}</text>`;
+      s+=`<text class="small" x="${left+drawW+22}" y="${ventY+dh*scale/2+10}">${dh}</text>`;
+    }
+    s+=`</svg>`; return s;
+  }
+  // ===== 121 - MPYA PEKE YAKE - PATCH KICHWA NDANI + CLAMPS VINUKTA KATIKATI =====
+  if(mode==='121'){
+    const left=100,top=50,drawW=680;
+    const scale=drawW/innerW;
+    const drawH=innerH*scale;
+    const ox=left-6,oy=top-6,ow=drawW+12,oh=drawH+12;
+    const innerRight=left+drawW, base=top+drawH, ventY=top+vent*scale;
+    const x1=left+fixEach*scale, x2=x1+dw*scale;
+    const mid=(x1+x2)/2;
+    const doorMidY=ventY+dh*scale/2;
+    const handlePx=handle*scale;
+    const VB_W=880, VB_H=Math.ceil(drawH+102);
+    let s=`<svg viewBox="0 0 ${VB_W} ${VB_H}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">`;
+    s+=`<defs><style>.frame{fill:none;stroke:#111;stroke-width:1.5}.inner{fill:none;stroke:#111;stroke-width:1.2}.txt{font:30px Arial;font-weight:800;fill:#111}.small{font:28px Arial;font-weight:800;fill:#111}.handle{stroke:#111;stroke-width:2.2;fill:none}.dot{fill:#111}.lock{fill:none;stroke:#111;stroke-width:2}</style></defs>`;
+    s+=`<rect class="frame" x="${ox}" y="${oy}" width="${ow}" height="${oh}"/>`;
+    s+=`<rect class="inner" x="${left}" y="${top}" width="${drawW}" height="${drawH}"/>`;
+    s+=`<line class="inner" x1="${x1}" y1="${top}" x2="${x1}" y2="${base}"/>`;
+    s+=`<line class="inner" x1="${x2}" y1="${top}" x2="${x2}" y2="${base}"/>`;
+    s+=`<line class="inner" x1="${x1}" y1="${ventY}" x2="${x2}" y2="${ventY}"/>`;
+    // CLAMPS ZA JUU - Mistari 2 sambamba juu/chini + Vinukta 2 katikati (1 FIX + 1 VENT)
+    for(const xv of [x1, x2]){
+      const cy1=top+14, cy2=top+34, cmid=(cy1+cy2)/2;
+      s+=`<line class="inner" x1="${xv-34}" y1="${cy1}" x2="${xv+34}" y2="${cy1}"/>`;
+      s+=`<line class="inner" x1="${xv-34}" y1="${cy2}" x2="${xv+34}" y2="${cy2}"/>`;
+      s+=`<line class="inner" x1="${xv}" y1="${cy1-6}" x2="${xv}" y2="${cy2+6}"/>`;
+      s+=`<circle class="dot" cx="${xv-17}" cy="${cmid}" r="5"/>`;
+      s+=`<circle class="dot" cx="${xv+17}" cy="${cmid}" r="5"/>`;
+    }
+    // PATCH YA CHINI - KICHWA NDANI YA MLANGO
+    s+=`<path class="inner" d="M ${x2} ${base-20} L ${x2-26} ${base-20} L ${x2-38} ${base-8} L ${x2-26} ${base} L ${x2} ${base} Z"/>`;
+    s+=`<circle class="dot" cx="${x2-52}" cy="${base-10}" r="5"/>`;
+    // Hinge ya Vent
+    s+=`<path class="inner" d="M ${x2} ${ventY-12} L ${x2-22} ${ventY-12} L ${x2-34} ${ventY} L ${x2-22} ${ventY+12} L ${x2} ${ventY+12} Z"/>`;
+    s+=`<circle class="dot" cx="${x2-44}" cy="${ventY-8}" r="4"/><circle class="dot" cx="${x2-44}" cy="${ventY+8}" r="4"/>`;
+    s+=`<circle class="dot" cx="${x2+14}" cy="${ventY-8}" r="4"/><circle class="dot" cx="${x2+14}" cy="${ventY+8}" r="4"/>`;
+    const hx=x1+38;
+    const hy1=doorMidY-handlePx/2, hy2=doorMidY+handlePx/2;
+    s+=`<line class="handle" x1="${hx}" y1="${hy1}" x2="${hx}" y2="${hy2}"/>`;
+    s+=`<circle class="dot" cx="${hx}" cy="${hy1}" r="6"/><circle class="dot" cx="${hx}" cy="${hy2}" r="6"/>`;
+    if(d.lockType==='ROUND'){
+      s+=`<circle class="lock" cx="${x1-2}" cy="${doorMidY}" r="28"/>`;
+      s+=`<circle class="dot" cx="${x1-12}" cy="${doorMidY}" r="5"/><circle class="dot" cx="${x1+8}" cy="${doorMidY}" r="5"/>`;
+    } else {
+      s+=`<rect class="lock" x="${x1-17}" y="${doorMidY-34}" width="30" height="68"/>`;
+    }
+    if(showNums){
+      s+=`<text class="small" x="${hx+36}" y="${doorMidY+10}" text-anchor="middle">${handle}</text>`;
+      s+=`<text class="small" x="${x1+42}" y="${top+vent*scale/2+10}">${vent}</text>`;
+      s+=`<text class="txt" x="${mid}" y="${top-14}" text-anchor="middle">${dw}</text>`;
+      const yB=base+32;
+      s+=`<text class="txt" x="${(left+x1)/2}" y="${yB}" text-anchor="middle">${fixEach}</text>`;
+      s+=`<text class="txt" x="${mid}" y="${yB}" text-anchor="middle">${dw}</text>`;
+      s+=`<text class="txt" x="${(x2+innerRight)/2}" y="${yB}" text-anchor="middle">${fixEach}</text>`;
+      const xDoorH=left-38;
+      s+=`<text class="txt" transform="translate(${xDoorH},${ventY+dh*scale/2}) rotate(-90)" text-anchor="middle">Door Height ${dh}</text>`;
+      const xR=innerRight+72;
+      s+=`<text class="txt" transform="translate(${xR},${top+drawH/2}) rotate(-90)" text-anchor="middle">${innerH}</text>`;
+    }
+    s+=`</svg>`; return s;
+  }
+  // ===== 221 / 211 / 201 / 200 - KAMA ILIVYO KABISA KWENYE CODE YAKO - SIJAGUSA =====
   const left=100,top=50,drawW=680;
   const scale=drawW/innerW;
   const drawH=innerH*scale;
@@ -330,6 +435,8 @@ function render(){
     const title=d.blank?`${modeLabel} <small>(bila vipimo)</small>`:`<strong>${d.w} × ${c.effH} mm - ${modeLabel}</strong>`;
     let sub='';
     if(d.blank) sub=``;
+    else if(d.mode==='100') sub=`<small>Original: ${d.w} × ${d.h} · Top: ${c.topW} · Bottom: ${c.botW} · Vent: ${c.vent} · Door Height: ${d.dh} · ${esc(d.glass||'')}</small>`;
+    else if(d.mode==='121') sub=`<small>Original: ${d.w} × ${d.h} · Door: ${d.dw} × ${d.dh} · Vent: ${c.vent} · Fixed: ${noDec(c.fixEach)} each · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
     else if(d.mode==='221') sub=`<small>Original: ${d.w} × ${d.h} · Door: ${d.dw} × ${d.dh} · Vent: ${c.vent} · Fixed: ${noDec(c.fixEach)} each · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
     else if(d.mode==='211') sub=`<small>Original: ${d.w} × ${d.h} · Door: ${d.dw} × ${d.dh} · Vent: ${c.vent} · Fixed (1 kulia): ${noDec(c.fix)} · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
     else if(d.mode==='201') sub=`<small>Original: ${d.w} × ${d.h} · Door: ${d.dw} × ${d.dh} · Vent: ${c.vent} · Center: ${noDec(c.center)} · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
@@ -352,7 +459,6 @@ function renderPages(){
   const pageTitle=$('pageTitle').value.trim();
   for(let p=0;p<jobs.length;p+=PER_PAGE){
     const page=document.createElement('section'); page.className='page';
-    // TITLE INAONEKANA KWENYE KILA PAGE - Page 1, Page 2, zote - kama hujaandika chochote, haionekani
     if(pageTitle){
       const t=document.createElement('div'); t.className='page-title'; t.textContent=pageTitle;
       page.appendChild(t);

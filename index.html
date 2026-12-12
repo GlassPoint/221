@@ -14,7 +14,7 @@ header p{margin:5px 0 0;color:#c9d8e6;font-size:12px}
 main{max-width:1200px;margin:20px auto;padding:0 14px}
 .panel{background:#fff;border:1px solid #dce4ec;border-radius:12px;padding:16px;margin-bottom:15px}
 .panel h2{font-size:15px;margin:0 0 13px;color:#123b5d}
-.mode-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:14px}
+.mode-bar{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:14px}
 .mode-btn{border:2px solid #123b5d;background:#fff;color:#123b5d;border-radius:10px;padding:14px 6px;cursor:pointer;text-align:center}
 .mode-btn b{font-size:22px;display:block}
 .mode-btn span{font-size:11px;color:#64748b}
@@ -41,9 +41,10 @@ main{max-width:1200px;margin:20px auto;padding:0 14px}
 #pages{margin-top:18px}
 .page{background:#fff;width:210mm;margin:0 auto 18px;padding:2mm;box-shadow:0 4px 22px #10243b18;page-break-after:always;break-after:page;font-size:0;display:grid;grid-template-columns:1fr 1fr;gap:2mm}
 .page-title{grid-column:1/-1;text-align:center;font-weight:900;font-size:20px;color:#111;line-height:1.2;padding:2mm 0 1mm 0}
-.drawing{display:flex;flex-direction:column;vertical-align:top;width:auto;height:auto;margin:0;border:1px solid #d7dde4;padding:1mm 1mm 0.5mm 1mm;overflow:hidden;font-size:16px}
-.drawing-title{text-align:center;font-weight:900;font-size:19px;margin:0;line-height:1.1;min-height:19px}
+.drawing{position:relative;display:flex;flex-direction:column;vertical-align:top;width:auto;height:auto;margin:0;border:1px solid #d7dde4;padding:1mm 1mm 0.5mm 1mm;overflow:hidden;font-size:16px}
+.drawing-title{text-align:center;font-weight:900;font-size:19px;margin:0;line-height:1.1;min-height:19px;padding-left:14px}
 .drawing svg{display:block;width:100%!important;height:auto!important;flex:none!important}
+.num-badge{position:absolute;top:0.8mm;left:1mm;font-size:10px;font-weight:700;color:#666;background:#fff;padding:0 2px;z-index:2;line-height:1}
 .empty{color:#8793a1;text-align:center;padding:30px;font-size:13px}
 @media(max-width:760px){.fields{grid-template-columns:repeat(2,1fr)}.batch{grid-template-columns:1fr}.page{width:100%;padding:3%;grid-template-columns:1fr 1fr}.mode-bar{grid-template-columns:repeat(3,1fr)}}
 @page{size:A4 portrait;margin:0}
@@ -71,6 +72,7 @@ main{max-width:1200px;margin:20px auto;padding:0 14px}
 <button class="mode-btn" data-mode="200"><b>200</b><span>2 Door · 0 Fix · 0 Vent</span></button>
 <button class="mode-btn" data-mode="100"><b>100</b><span>1 Door · 0 Fix · 1 Vent</span></button>
 <button class="mode-btn" data-mode="121"><b>121</b><span>1 Door · 2 Fix · 1 Vent</span></button>
+<button class="mode-btn" data-mode="FIX"><b>FIX</b><span>Fix Tu · Hakuna Door</span></button>
 </div>
 <p id="modeDesc" style="font-size:12px;color:#123b5d;font-weight:700;margin:0">Sasa uko kwenye: 221 - 2 Door + 2 Fix + Vent. FIX pande zote mbili, VENT juu ya milango tu.</p>
 </section>
@@ -84,6 +86,7 @@ main{max-width:1200px;margin:20px auto;padding:0 14px}
 <div class="field"><label>HANDLE LENGTH (mm)</label><input id="handleL" type="number" value="600"></div>
 <div class="field"><label>VENT REDUCTION</label><input id="ventRed" type="number" value="0"></div>
 <div class="field"><label>GLASS TYPE</label><input id="glass" value="" placeholder="Andika ukitaka - sio lazima"></div>
+<div class="field"><label>FIX COUNT - KWA FIX TU</label><input id="fixCount" type="number" value="3" min="1" max="10"></div>
 <div class="field"><label>A4 MOJA = MICHORO 6</label><input id="perPage" type="number" value="6" readonly style="background:#e8eef4;font-weight:800"></div>
 <div class="field"><label>PAGE TITLE - INAONEKANA KWENYE PAGES ZOTE</label><input id="pageTitle" value="" placeholder="Andika title yako hapa"></div>
 </div>
@@ -109,18 +112,17 @@ const $=id=>document.getElementById(id);
 let jobs=[],selectedId=null,listOpen=false;
 let currentMode='221';
 const MODES={
- '221':{label:'221 - 2 Door + 2 Fix + Vent',desc:'Sasa uko kwenye: 221 - 2 Door + 2 Fix + Vent. FIX pande zote mbili, VENT juu ya milango tu.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = FLOOR(Fixed Height - Door Height - 8). Center = 2 x Door Width + 5. FIX kila upande = FLOOR((Width - 24 - Center - 2) / 2).'},
- '211':{label:'211 - 2 Door + 1 Fix + Vent',desc:'Sasa uko kwenye: 211 - 2 Door + 1 Fix + Vent. FIX 1 kulia tu, VENT juu ya milango tu.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = FLOOR(Fixed Height - Door Height - 8). Center = 2 x Door Width + 5. FIX (1 kulia) = FLOOR(Width - 24 - Center - 2).'},
- '201':{label:'201 - 2 Door + Vent',desc:'Sasa uko kwenye: 201 - 2 Door + Vent. HAKUNA FIX, VENT inakwenda kote.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = FLOOR(Fixed Height - Door Height - 8). CENTER = Width - 24 (hakuna FIX).'},
- '200':{label:'200 - 2 Door Only',desc:'Sasa uko kwenye: 200 - 2 Door tu. HAKUNA FIX, HAKUNA VENT.',formula:'Fixed Height = Height - 15 + Vent Reduction. Door Height = FLOOR(Fixed Height) (hakuna Vent). CENTER = Width - 24.'},
- '100':{label:'100 - 1 Door + Vent',desc:'Sasa uko kwenye: 100 - 1 Door + Vent. Mlango 1 tu + Kioo cha juu. Top Width = FLOOR(Width - 10), Bottom Width = FLOOR(Width - 15), Vent = FLOOR(Height - 15 - Door Height).',formula:'Inner Height = Height - 15. Vent = FLOOR(Inner Height - Door Height). Top Width = FLOOR(Width - 10). Bottom Width = FLOOR(Width - 15).'},
- '121':{label:'121 - 1 Door + 2 Fix + Vent',desc:'Sasa uko kwenye: 121 - 1 Door + 2 Fix + Vent. Mlango 1 katikati, FIX kushoto na kulia, VENT juu ya mlango tu.',formula:'Inner Width = Width - 24. Inner Height = Height - 15. Vent = FLOOR(Inner Height - Door Height - 8). FIX kila upande = FLOOR((Inner Width - Door Width - 2) / 2).'}
+ '221':{label:'221 - 2 Door + 2 Fix + Vent',desc:'Sasa uko kwenye: 221 - 2 Door + 2 Fix + Vent. FIX pande zote mbili, VENT juu ya milango tu.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = Fixed Height - Door Height - 8. FIX kila upande = (Width - 24 - Center) / 2. Center = 2 x Door Width + 5.'},
+ '211':{label:'211 - 2 Door + 1 Fix + Vent',desc:'Sasa uko kwenye: 211 - 2 Door + 1 Fix + Vent. FIX 1 kulia tu, VENT juu ya milango tu.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = Fixed Height - Door Height - 8. FIX (1 kulia) = Width - 24 - Center. Center = 2 x Door Width + 5.'},
+ '201':{label:'201 - 2 Door + Vent',desc:'Sasa uko kwenye: 201 - 2 Door + Vent. HAKUNA FIX, VENT inakwenda kote.',formula:'Fixed Height = Height - 15 + Vent Reduction. Vent = Fixed Height - Door Height - 8. CENTER = Width - 24 (hakuna FIX).'},
+ '200':{label:'200 - 2 Door Only',desc:'Sasa uko kwenye: 200 - 2 Door tu. HAKUNA FIX, HAKUNA VENT.',formula:'Fixed Height = Height - 15 + Vent Reduction. Door Height = Fixed Height (hakuna Vent). CENTER = Width - 24.'},
+ '100':{label:'100 - 1 Door + Vent',desc:'Sasa uko kwenye: 100 - 1 Door + Vent. Mlango 1 tu + Kioo cha juu. Top Width = Width - 10, Bottom Width = Width - 15, Vent = Height - 15 - Door Height.',formula:'Inner Height = Height - 15. Vent = Inner Height - Door Height. Top Width = Width - 10. Bottom Width = Width - 15.'},
+ '121':{label:'121 - 1 Door + 2 Fix + Vent',desc:'Sasa uko kwenye: 121 - 1 Door + 2 Fix + Vent. Mlango 1 katikati, FIX kushoto na kulia, VENT juu ya mlango tu.',formula:'Inner Width = Width - 24. Inner Height = Height - 15. Vent = Inner Height - Door Height - 8. FIX kila upande = (Inner Width - Door Width) / 2.'},
+ 'FIX':{label:'FIX - Fix Tu',desc:'Sasa uko kwenye: FIX - Fix tu, hakuna Door, hakuna Vent. Weka FIX COUNT.',formula:'Height = Height - 15 (constant). Width kila FIX = (Width - (15 + (FIX COUNT-1)*5)) / FIX COUNT. Mfano FIX 3: (2834-25)/3=936. FIX 4: (2834-30)/4=701.'}
 };
 const num=id=>{const v=Number($(id).value);return Number.isFinite(v)?v:0;};
-// SHERIA YA SENIOR: Hakuna rounding up. 606.1 hadi 606.9 zote ni 606. .5 haipandi. GAP inabaki 5.
-const fl=n=>Math.floor(Number(n)+0.000001);
-const CH_W=24, CH_H=15, VENT_CLEAR=8, GAP=5, FIX_CLEAR=2, PER_PAGE=6;
-const noDec=n=>String(fl(n));
+const CH_W=24, CH_H=15, VENT_CLEAR=8, GAP=5, PER_PAGE=6;
+const noDec=n=>String(Math.floor(Number(n)||0));
 const STD={w:2955,h:2770,dw:900,dh:2110,handle:600};
 const FIX_W=680, FIX_H=620;
 function setMode(mode){
@@ -134,27 +136,41 @@ document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>setMode(b.datase
 function calc(d){
   const mode=d.mode||currentMode;
   const ventRed=d.ventRed||0;
-  const effH=(d.w||0) ? (d.h||0)+ventRed : 0;
-  const innerW=fl((d.w||0)-CH_W);
-  const innerH=fl(effH-CH_H);
-  let center, fix, fixEach, vent, doorH, topW=0, botW=0;
-  if(mode==='221'){ center=fl(2*(d.dw||0)+GAP); fixEach=fl((innerW-center-FIX_CLEAR)/2); fix=fixEach; vent=fl(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
-  else if(mode==='211'){ center=fl(2*(d.dw||0)+GAP); fix=fl(innerW-center-FIX_CLEAR); fixEach=fix; vent=fl(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
-  else if(mode==='201'){ center=fl(innerW); fix=0; fixEach=0; vent=fl(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
-  else if(mode==='100'){ topW=fl((d.w||0)-10); botW=fl((d.w||0)-15); center=topW; fix=0; fixEach=0; vent=fl(innerH-(d.dh||0)); doorH=d.dh||0; }
-  else if(mode==='121'){ center=fl(d.dw||0); fixEach=fl((innerW-center-FIX_CLEAR)/2); fix=fixEach; vent=fl(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
-  else { center=fl(innerW); fix=0; fixEach=0; vent=0; doorH=fl(innerH); }
-  return {innerW:fl(innerW),innerH:fl(innerH),center:fl(center),fix:fl(fix),fixEach:fl(fixEach),vent:fl(vent),doorH:fl(doorH),ventRed,effH:fl(effH),mode,topW:fl(topW),botW:fl(botW)};
+  const effH=(d.h||0)+ventRed;
+  const innerW=(d.w||0)-CH_W;
+  const innerH=effH-CH_H;
+  let center, fix, fixEach, vent, doorH, topW=0, botW=0, fixCount=0, fixDeduct=0, fixH=0;
+  if(mode==='FIX'){
+    fixCount=Math.max(1, Math.floor(d.fixCount||num('fixCount')||3));
+    fixDeduct=15+(fixCount-1)*5;
+    fixH=Math.floor((d.h||0)-15);
+    fixEach=Math.floor(((d.w||0)-fixDeduct)/fixCount);
+    fix=fixEach; center=fixEach; vent=0; doorH=0;
+    return {innerW:Math.floor(innerW),innerH:Math.floor(innerH),center:Math.floor(center),fix:Math.floor(fix),fixEach:Math.floor(fixEach),vent:0,doorH:0,ventRed,effH:Math.floor(effH),mode,topW,botW,fixCount,fixDeduct,fixH};
+  }
+  if(mode==='221'){ center=2*(d.dw||0)+GAP; fixEach=Math.floor((innerW-center)/2); fix=fixEach; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
+  else if(mode==='211'){ center=2*(d.dw||0)+GAP; fix=Math.floor(innerW-center); fixEach=fix; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
+  else if(mode==='201'){ center=innerW; fix=0; fixEach=0; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
+  else if(mode==='100'){ topW=Math.floor((d.w||0)-10); botW=Math.floor((d.w||0)-15); center=topW; fix=0; fixEach=0; vent=Math.floor(innerH-(d.dh||0)); doorH=d.dh||0; }
+  else if(mode==='121'){ center=d.dw||0; fixEach=Math.floor((innerW-center)/2); fix=fixEach; vent=Math.floor(innerH-(d.dh||0)-VENT_CLEAR); doorH=d.dh||0; }
+  else { center=innerW; fix=0; fixEach=0; vent=0; doorH=Math.floor(innerH); }
+  return {innerW:Math.floor(innerW),innerH:Math.floor(innerH),center:Math.floor(center),fix:Math.floor(fix),fixEach:Math.floor(fixEach),vent:Math.floor(vent),doorH:Math.floor(doorH),ventRed,effH:Math.floor(effH),mode,topW,botW,fixCount,fixDeduct,fixH};
 }
 function nextRef(){return String.fromCharCode(65+jobs.length);}
 function readForm(){
   const w=num('width'),h=num('height'),dw=num('doorW'),dh=num('doorH'),handle=num('handleL'),ventRed=num('ventRed');
-  if(!w||!h) return {ref:nextRef(),w:0,h:0,dw:0,dh:0,handle:0,ventRed:0,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,blank:true,mode:currentMode};
+  const fixCount=Math.max(1, Math.floor(num('fixCount')||3));
+  if(!w||!h) return {ref:nextRef(),w:0,h:0,dw:0,dh:0,handle:0,ventRed:0,fixCount,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,blank:true,mode:currentMode};
+  if(currentMode==='FIX'){
+    const c=calc({w,h,fixCount,ventRed,mode:'FIX'});
+    if(c.fixEach<=0) throw Error('Width ndogo sana kwa FIX COUNT hii.');
+    return {ref:nextRef(),w,h,dw:0,dh:0,handle:0,ventRed:0,fixCount,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:'FIX'};
+  }
   if(currentMode==='100'){
     if(dh<=0) throw Error('Weka Door Height.');
     const c=calc({w,h,dw:0,dh,ventRed,mode:'100'});
     if(c.vent<=0) throw Error('Vent imeisha - Height ndogo sana.');
-    return {ref:nextRef(),w,h,dw:fl(w-10),dh,handle,ventRed,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:'100'};
+    return {ref:nextRef(),w,h,dw:Math.floor(w-10),dh,handle,ventRed,fixCount,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:'100'};
   }
   if(dw<=0||dh<=0||handle<=0) throw Error('Weka Door Width, Door Height na Handle.');
   const c=calc({w,h,dw,dh,ventRed,mode:currentMode});
@@ -162,14 +178,14 @@ function readForm(){
   if(currentMode==='211' && c.fix<=0) throw Error('Width ndogo sana kwa door.');
   if((currentMode==='221'||currentMode==='211'||currentMode==='201'||currentMode==='121') && c.vent<=0) throw Error('Vent Reduction kubwa sana - Vent imeisha.');
   if(c.effH<=0) throw Error('Vent Reduction kubwa kuliko Height.');
-  return {ref:nextRef(),w,h,dw,dh,handle,ventRed,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:currentMode};
+  return {ref:nextRef(),w,h,dw,dh,handle,ventRed,fixCount,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:currentMode};
 }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 function addJob(data){jobs.push({...data,id:uid()});render();}
 $('addBtn').onclick=()=>{selectedId=null;try{addJob(readForm());}catch(e){alert(e.message);}};
 $('addBlankBtn').onclick=()=>{
   selectedId=null;
-  addJob({ref:nextRef(),w:STD.w,h:STD.h,dw:STD.dw,dh:STD.dh,handle:STD.handle,ventRed:0,manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,blank:true,mode:currentMode});
+  addJob({ref:nextRef(),w:STD.w,h:STD.h,dw:STD.dw,dh:STD.dh,handle:STD.handle,ventRed:0,fixCount:Math.max(1,Math.floor(num('fixCount')||3)),manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,blank:true,mode:currentMode});
 };
 $('updateBtn').onclick=()=>{
   if(!selectedId){alert('Chagua mchoro kwanza - bonyeza ONA / EDIT LIST, halafu EDIT.');return;}
@@ -196,9 +212,10 @@ $('batchBtn').onclick=()=>{
   for(const line of lines){
     const m=line.match(/^\s*([A-Za-z0-9]+)\s*[:.\s]\s*(\d+(?:\.\d+)?)\s*[x*×\s]\s*(\d+(?:\.\d+)?)\s*$/);
     if(!m){errors.push(line);continue;}
-    const d={ref:m[1].trim(),w:+m[2],h:+m[3],dw:num('doorW'),dh:num('doorH'),handle:num('handleL'),ventRed:num('ventRed'),manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:currentMode};
+    const d={ref:m[1].trim(),w:+m[2],h:+m[3],dw:num('doorW'),dh:num('doorH'),handle:num('handleL'),ventRed:num('ventRed'),fixCount:Math.max(1,Math.floor(num('fixCount')||3)),manual:{},glass:$('glass').value.trim(),lockType:$('lockType').value,mode:currentMode};
     const c=calc(d);
-    if(currentMode!=='100' && c.center<=0){errors.push(line+' (haifiti)');continue;}
+    if(currentMode==='FIX' && c.fixEach<=0){errors.push(line+' (haifiti)');continue;}
+    if(currentMode!=='100' && currentMode!=='FIX' && c.center<=0){errors.push(line+' (haifiti)');continue;}
     if(currentMode==='100' && c.vent<=0){errors.push(line+' (vent imeisha)');continue;}
     if(currentMode==='121' && (c.fixEach<=0||c.vent<=0)){errors.push(line+' (haifiti)');continue;}
     addJob(d); added++;
@@ -210,6 +227,29 @@ $('pageTitle').addEventListener('input',()=>{renderPages();});
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));}
 function drawingSVG(d){
   const mode=d.mode||currentMode;
+  if(mode==='FIX'){
+    const c=calc(d);
+    const n=c.fixCount, each=c.fixEach, hh=c.fixH;
+    const left=100,top=50,drawW=FIX_W,drawH=FIX_H;
+    const VB_W=880, VB_H=Math.ceil(drawH+102);
+    const step=drawW/n;
+    let s=`<svg viewBox="0 0 ${VB_W} ${VB_H}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">`;
+    s+=`<defs><style>.frame{fill:none;stroke:#111;stroke-width:1.5}.txt{font:30px Arial;font-weight:800;fill:#111}</style></defs>`;
+    s+=`<rect class="frame" x="${left}" y="${top}" width="${drawW}" height="${drawH}"/>`;
+    for(let i=1;i<n;i++){
+      const x=left+i*step;
+      s+=`<line class="frame" x1="${x}" y1="${top}" x2="${x}" y2="${top+drawH}"/>`;
+    }
+    if(!d.blank){
+      for(let i=0;i<n;i++){
+        const cx=left+i*step+step/2;
+        s+=`<text class="txt" x="${cx}" y="${top+drawH+32}" text-anchor="middle">${each}</text>`;
+      }
+      s+=`<text class="txt" transform="translate(${left-38},${top+drawH/2}) rotate(-90)" text-anchor="middle">${hh}</text>`;
+      s+=`<text class="txt" transform="translate(${left+drawW+72},${top+drawH/2}) rotate(-90)" text-anchor="middle">${hh}</text>`;
+    }
+    s+=`</svg>`; return s;
+  }
   const showNums = !d.blank;
   const dd = d.blank ? {...d, w:STD.w, h:STD.h, dw:STD.dw, dh:STD.dh, handle:STD.handle} : d;
   const c=calc(dd);
@@ -303,13 +343,12 @@ function drawingSVG(d){
   }
   const left=100,top=50,drawW=FIX_W,drawH=FIX_H;
   const scaleX=drawW/innerW, scaleY=drawH/innerH;
-  const scale=scaleX;
   const ox=left-6, oy=top-6, ow=drawW+12, oh=drawH+12;
   const innerRight=left+drawW;
   const base=top+drawH;
   const ventY=top+vent*scaleY;
   const fmt=n=>noDec(n);
-  const L=(manualVal,calcVal)=>manualVal!=null&&manualVal!==''?String(fl(Number(manualVal)||0)):fmt(calcVal);
+  const L=(manualVal,calcVal)=>manualVal!=null&&manualVal!==''?String(Math.floor(Number(manualVal)||0)):fmt(calcVal);
   const handlePx=handle*scaleY;
   const VB_W=880, VB_H=Math.ceil(drawH+102);
   let s=`<svg viewBox="0 0 ${VB_W} ${VB_H}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">`;
@@ -424,20 +463,21 @@ function render(){
   const list=$('jobList'); list.innerHTML='';
   $('toggleListBtn').textContent=`ONA / EDIT LIST (${jobs.length} michoro) ${listOpen?'▲':'▼'}`;
   if(!jobs.length){list.innerHTML='<div class="empty">No drawings added yet.</div>';}
-  jobs.forEach(d=>{
+  jobs.forEach((d,idx)=>{
     const c=calc(d);
     const el=document.createElement('div'); el.className='job';
     const modeLabel=MODES[d.mode||currentMode].label;
     const title=d.blank?`${modeLabel} <small>(bila vipimo)</small>`:`<strong>${d.w} × ${c.effH} mm - ${modeLabel}</strong>`;
     let sub='';
     if(d.blank) sub=``;
+    else if(d.mode==='FIX') sub=`<small>FIX ${c.fixCount} - Kila FIX: ${noDec(c.fixEach)} x ${noDec(c.fixH)} · Toa Width: ${c.fixDeduct} · Toa Height: 15 · ${esc(d.glass||'')}</small>`;
     else if(d.mode==='100') sub=`<small>Original: ${d.w} × ${d.h} · Top: ${c.topW} · Bottom: ${c.botW} · Vent: ${c.vent} · Door Height: ${d.dh} · ${esc(d.glass||'')}</small>`;
     else if(d.mode==='121') sub=`<small>Original: ${d.w} × ${d.h} · Door: ${d.dw} × ${d.dh} · Vent: ${c.vent} · Fixed: ${noDec(c.fixEach)} each · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
     else if(d.mode==='221') sub=`<small>Original: ${d.w} × ${d.h} · Door: ${d.dw} × ${d.dh} · Vent: ${c.vent} · Fixed: ${noDec(c.fixEach)} each · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
     else if(d.mode==='211') sub=`<small>Original: ${d.w} × ${d.h} · Door: ${d.dw} × ${d.dh} · Vent: ${c.vent} · Fixed (1 kulia): ${noDec(c.fix)} · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
     else if(d.mode==='201') sub=`<small>Original: ${d.w} × ${d.h} · Door: ${d.dw} × ${d.dh} · Vent: ${c.vent} · Center: ${noDec(c.center)} · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
     else sub=`<small>Original: ${d.w} × ${d.h} · Door: ${d.dw} × ${d.dh} · Center: ${noDec(c.center)} · Handle: ${d.handle} · Lock: ${esc(d.lockType||'BOX')} · ${esc(d.glass||'')}</small>`;
-    el.innerHTML=`<div class="job-top"><div class="letter">${esc(d.ref)} <span style="font-size:11px;color:#123b5d">[${esc(d.mode||currentMode)}]</span></div><div>${title}${sub}</div><div><button class="editBtn" data-edit="${d.id}">EDIT</button> <button data-del="${d.id}">×</button></div></div>`;
+    el.innerHTML=`<div class="job-top"><div class="letter">${idx+1}. ${esc(d.ref)} <span style="font-size:11px;color:#123b5d">[${esc(d.mode||currentMode)}]</span></div><div>${title}${sub}</div><div><button class="editBtn" data-edit="${d.id}">EDIT</button> <button data-del="${d.id}">×</button></div></div>`;
     list.appendChild(el);
   });
   list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
@@ -445,6 +485,7 @@ function render(){
     setMode(d.mode||currentMode);
     $('width').value=d.w||''; $('height').value=d.h||''; $('doorW').value=d.dw||''; $('doorH').value=d.dh||'';
     $('handleL').value=d.handle||''; $('ventRed').value=d.ventRed||0; $('glass').value=d.glass||''; $('lockType').value=d.lockType||'BOX';
+    if(d.fixCount) $('fixCount').value=d.fixCount;
   });
   list.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{jobs=jobs.filter(x=>x.id!==b.dataset.del); if(selectedId===b.dataset.del) selectedId=null; render();});
   renderPages();
@@ -459,11 +500,12 @@ function renderPages(){
       const t=document.createElement('div'); t.className='page-title'; t.textContent=pageTitle;
       page.appendChild(t);
     }
-    jobs.slice(p,p+PER_PAGE).forEach(d=>{
+    jobs.slice(p,p+PER_PAGE).forEach((d,si)=>{
       const c=calc(d);
-      const title=d.blank?'':`${esc(d.w)} × ${esc(c.effH)}`;
+      const globalNum=p+si+1;
+      const title=d.blank?'':`${esc(d.w)} × ${esc(d.mode==='FIX'?d.h:c.effH)}`;
       const card=document.createElement('article'); card.className='drawing';
-      card.innerHTML=`<div class="drawing-title">${title}</div>${drawingSVG(d)}`;
+      card.innerHTML=`<div class="num-badge">${globalNum}</div><div class="drawing-title">${title}</div>${drawingSVG(d)}`;
       page.appendChild(card);
     });
     target.appendChild(page);
@@ -474,7 +516,7 @@ $('deleteAllBtn').onclick=()=>{if(confirm('Delete all drawings?')){jobs=[];selec
 $('perPage').onchange=()=>{$('perPage').value=6;renderPages();};
 $('printBtn').onclick=()=>{if(!jobs.length) return alert('Add at least one drawing first.'); window.print();};
 setMode('221');
-addJob({ref:'A',w:2955,h:2770,dw:900,dh:2110,handle:600,ventRed:0,manual:{},glass:'',lockType:'BOX',mode:'221'});
+addJob({ref:'A',w:2955,h:2770,dw:900,dh:2110,handle:600,ventRed:0,fixCount:3,manual:{},glass:'',lockType:'BOX',mode:'221'});
 })();
 </script>
 </body>

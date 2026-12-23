@@ -8944,7 +8944,7 @@ setInterval(function(){
 
 <script>
 (function(){
-  var PIN_TIME = 15 * 60 * 1000;
+  var PIN_TIME = 1 * 60 * 1000;
 var LOGOUT_TIME = 30 * 60 * 1000;
   var pinTimer = null, logoutTimer = null, locked = false;
 
@@ -9446,6 +9446,84 @@ if(!init()){
   var tries=0;
   var iv=setInterval(function(){ if(init()||++tries>20) clearInterval(iv); },500);
 }
+})();
+</script><script>
+/* ===== FIX 4: BEI NDOGO ZA DOLLAR ZISOMEKE, CUT OUT/HOLES ZITOKEE ===== */
+(function(){
+function fmt(v){
+  v=Number(v)||0;
+  var dec=(Math.abs(v)>0 && Math.abs(v)<0.01)?4:2;
+  return v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+}
+window.money=function(v){ return fmt(v); };
+
+function fixScreenAmounts(){
+  document.querySelectorAll('.accessory-row').forEach(function(r){
+    var q=parseFloat(r.querySelector('.accessoryQty').value)||0;
+    var p=parseFloat(r.querySelector('.accessoryPrice').value)||0;
+    var el=r.querySelector('.accessoryAmount');
+    if(el) el.textContent=fmt(q*p);
+  });
+  document.querySelectorAll('.extra-row').forEach(function(r){
+    var qEl=r.querySelector('.extraQty'), pEl=r.querySelector('.extraPrice');
+    if(!qEl||!pEl) return;
+    var el=r.querySelector('.extraAmount');
+    if(el) el.textContent=fmt((parseFloat(qEl.value)||0)*(parseFloat(pEl.value)||0));
+  });
+}
+var _calc=window.calculateTotals;
+window.calculateTotals=function(){
+  var r=_calc();
+  fixScreenAmounts();
+  return r;
+};
+document.addEventListener('input',function(){ setTimeout(fixScreenAmounts,50); });
+setInterval(fixScreenAmounts,1000);
+
+var _render=window.renderInvoice;
+window.renderInvoice=function(data){
+  _render(data);
+  if(!data) return;
+  setTimeout(function(){
+    var cur=(data.currency==='USD')?'$ ':'';
+    var rows=document.querySelectorAll('#invoiceGlassRows tr');
+    var extraIndex=0, accIndex=0, seenAcc=false;
+    rows.forEach(function(r){
+      var txt=(r.textContent||'').toUpperCase();
+      var cs=r.querySelectorAll('td');
+      if(txt.indexOf('ACCESSORIES')!==-1 && cs.length<=2){ seenAcc=true; return; }
+      if(cs.length<8) return;
+      if(!seenAcc && (txt.indexOf('CUT OUT')!==-1 || txt.indexOf('HOLES')!==-1)){
+        var x=(data.extras||[])[extraIndex++];
+        if(x){
+          cs[6].textContent=cur+fmt(x.price);
+          cs[7].textContent=cur+fmt(x.amount);
+        }
+      }else if(seenAcc && txt.indexOf('SUBTOTAL')===-1 && txt.indexOf('VAT')===-1 &&
+               txt.indexOf('GRAND')===-1 && txt.indexOf('TOTAL')===-1 &&
+               txt.indexOf('DISCOUNT')===-1){
+        var a=(data.accessories||[])[accIndex++];
+        if(a){
+          cs[6].textContent=cur+fmt(a.price);
+          cs[7].textContent=cur+fmt(a.amount);
+        }
+      }
+    });
+  },1050);
+};
+})();
+</script><script>
+/* ===== FIX 5: PIN TIMER ISIWE INADANGANYWA NA KUGUSA ===== */
+(function(){
+  var pin=document.getElementById('pinLock');
+  if(!pin) return;
+  ['click','touchstart','keydown'].forEach(function(ev){
+    document.addEventListener(ev,function(e){
+      if(pin.style.display==='block' && !pin.contains(e.target)){
+        e.stopPropagation();
+      }
+    },true);
+  });
 })();
 </script></body>  
 </html>

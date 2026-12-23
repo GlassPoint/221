@@ -9056,7 +9056,7 @@ window.renderInvoice=function(data){
 </script><script>
 /* ===== CURRENCY CONVERTER USD <-> TZS ===== */
 (function(){
-var cur=localStorage.getItem('JG_CURRENCY')||'TZS';
+var cur='TZS';localStorage.setItem('JG_CURRENCY','TZS');
 var rate=parseFloat(localStorage.getItem('JG_RATE'))||0;
 var rateManual=localStorage.getItem('JG_RATE_MANUAL')==='1';
 window.JG_CURRENCY=function(){return cur;};
@@ -9188,6 +9188,88 @@ window.renderInvoice=function(data){
 
 refreshUI();
 if(!rateManual)fetchRate();
+})();
+</script><script>
+/* ===== CURRENCY LABELS $ / TZS KILA SEHEMU ===== */
+(function(){
+function cur(){return localStorage.getItem('JG_CURRENCY')||'TZS';}
+function sym(){return cur()==='USD'?'$':'TZS';}
+
+var _calc=window.calculateTotals;
+window.calculateTotals=function(){
+ var r=_calc();
+ ['orderSubtotal','orderVAT','orderDiscount','orderGrandTotal','accessorySubtotal','accessoryVAT','totalPayableAmount'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el&&el.textContent.trim()&&el.textContent.indexOf(sym())===-1)
+   el.textContent=sym()+' '+el.textContent.trim();
+ });
+ return r;
+};
+
+function labels(){
+ var s=sym();
+ document.querySelectorAll('.order-table th').forEach(function(th){
+  var t=th.textContent.trim();
+  if(t.indexOf('UNIT PRICE')===0)th.textContent='UNIT PRICE ('+s+')';
+  if(t.indexOf('AMOUNT')===0)th.textContent='AMOUNT ('+s+')';
+ });
+ var bp=document.getElementById('bulkPrice');
+ if(bp){var lb=bp.parentElement.querySelector('label');if(lb)lb.textContent='Price ('+s+')';}
+ [['orderSubtotal','SUBTOTAL'],['orderDiscount','DISCOUNT'],['orderGrandTotal','GRAND TOTAL'],['accessorySubtotal','SUBTOTAL'],['accessoryVAT','VAT'],['totalPayableAmount','GRAND TOTAL']].forEach(function(p){
+  var el=document.getElementById(p[0]);
+  if(el){var lab=el.parentElement.querySelector('strong');if(lab&&lab!==el)lab.textContent=p[1]+' ('+s+')';}
+ });
+ var vl=document.getElementById('orderVatLabel');
+ if(vl&&vl.textContent.indexOf(s)===-1)vl.textContent=vl.textContent+' ('+s+')';
+ ['discountTypeOrder','discountTypeAcc'].forEach(function(id){
+  var sel=document.getElementById(id);
+  if(sel){var op=sel.querySelector('option[value="amount"]');if(op)op.textContent=cur()+' - Kiwango';}
+ });
+}
+setInterval(labels,700);labels();
+setTimeout(function(){try{calculateTotals();}catch(e){}},800);
+
+/* ONLINE ikupeleke kwenye source ya rate */
+var ob=document.getElementById('rateOnline');
+if(ob)ob.addEventListener('click',function(){
+ window.open('https://open.er-api.com/v6/latest/USD','_blank');
+});
+var rs=document.getElementById('rateStatus');
+if(rs&&!document.getElementById('rateSourceLink')){
+ var a=document.createElement('a');
+ a.id='rateSourceLink';a.href='https://open.er-api.com/v6/latest/USD';a.target='_blank';
+ a.textContent='🔎 Thibitisha rate kwenye source (ExchangeRate-API)';
+ a.style.cssText='display:block;margin-top:4px;font-size:11px;font-weight:800;color:#0B5ED7';
+ rs.parentNode.insertBefore(a,rs.nextSibling);
+}
+
+/* $ kwenye invoice: unit price, amount na totals */
+var _r=window.renderInvoice;
+window.renderInvoice=function(data){
+ _r(data);
+ var c=(data&&data.currency)||cur();
+ var s=c==='USD'?'$':'TZS';
+ setTimeout(function(){
+  document.querySelectorAll('#invoicePaper th').forEach(function(th){
+   var t=th.textContent.trim();
+   if(t.indexOf('UNIT PRICE')===0)th.textContent='UNIT PRICE ('+s+')';
+   if(t.indexOf('AMOUNT')===0)th.textContent='AMOUNT ('+s+')';
+  });
+  document.querySelectorAll('#invoiceGlassRows tr').forEach(function(r){
+   var cs=r.querySelectorAll('td');
+   if(cs.length>=8){
+    [6,7].forEach(function(i){
+     var v=cs[i].textContent.trim();
+     if(v&&/^[0-9]/.test(v))cs[i].textContent=s+' '+v;
+    });
+   }else if(cs.length>=3){
+    var last=cs[cs.length-2];
+    var v=last.textContent.trim();
+    if(v&&/^[0-9]/.test(v))last.textContent=s+' '+v;
+   }
+  });
+ },800);
+};
 })();
 </script></body>  
 </html>

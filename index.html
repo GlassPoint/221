@@ -9355,15 +9355,42 @@ setInterval(function(){
 },700);
 })();
 </script><script>
-/* ===== FIX 7: FIXED RATE BOX LIJITOKEZE LAZIMA ===== */
+/* ===== FIX 8: ONLINE NI MWONGOZO, FIXED NDIO INAFANYA KAZI ===== */
 (function(){
+var onlineRate=0;
+function rateInput(){return document.getElementById('rateInput');}
+function fixedInput(){return document.getElementById('fixedRateInput');}
+function fixedVal(){var f=fixedInput();return f?(parseFloat(f.value)||0):0;}
+function statusEl(){return document.getElementById('rateStatus');}
+
+function showOnline(){
+  var r=rateInput(), s=statusEl(), v=fixedVal();
+  if(r && onlineRate>0 && document.activeElement!==r) r.value=onlineRate;
+  if(s && onlineRate>0){
+    s.textContent='🌐 ONLINE (mwongozo): 1 USD = '+onlineRate.toLocaleString()+' TZS'
+      +(v>0?'  |  🔴 CALCULATION INATUMIA FIXED: '+v.toLocaleString()+' TZS':'');
+  }
+}
+function setInternalToFixed(){
+  var r=rateInput(), v=fixedVal();
+  if(r && v>0){
+    r.value=v;
+    r.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  setTimeout(showOnline,150);
+}
+function fetchOnline(){
+  fetch('https://script.google.com/macros/s/AKfycbyHRx2dRdLwodgplL7484F3F_2UTpYlx3DhIxlzqixHm-i6WxSAZuPTUeLU6OzYveu84w/exec')
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if(d&&d.rate){ onlineRate=Math.round(d.rate*100)/100; showOnline(); }
+  }).catch(function(){});
+}
+
 function ensure(){
   var boxes=document.querySelectorAll('#currencyBox');
-  var rateInputs=document.querySelectorAll('#rateInput');
-  if(!boxes.length||!rateInputs.length) return;
+  if(!boxes.length||!rateInput()) return;
   var box=boxes[boxes.length-1];
-  var rateInput=rateInputs[rateInputs.length-1];
-
   var div=document.getElementById('fixedRateBox');
   if(div && div.parentNode!==box) box.appendChild(div);
   if(!div){
@@ -9375,36 +9402,52 @@ function ensure(){
      '<input id="fixedRateInput" type="number" step="any" inputmode="decimal" placeholder="2900" style="flex:1;min-width:80px;padding:11px;border-radius:8px;border:2px solid red;color:#111;font-weight:900;font-size:16px">'+
      '<button type="button" id="fixedRateClear" style="padding:11px;border:none;border-radius:8px;background:red;color:#fff;font-weight:900">ONDOA</button>';
     box.appendChild(div);
-
-    var inp=document.getElementById('fixedRateInput');
+    var inp=fixedInput();
     var saved=parseFloat(localStorage.getItem('JG_FIXED_RATE'))||0;
-    if(saved>0) inp.value=saved;
-
+    if(saved>0){ inp.value=saved; setInternalToFixed(); }
     inp.addEventListener('change',function(){
       var v=parseFloat(inp.value)||0;
       if(v>0){
         localStorage.setItem('JG_FIXED_RATE',v);
-        rateInput.value=v;
-        rateInput.dispatchEvent(new Event('change',{bubbles:true}));
-        if(typeof toast==='function') toast('FIXED RATE: '+v);
+        setInternalToFixed();
+        if(typeof toast==='function') toast('FIXED RATE INAFANYA KAZI: '+v);
       }
     });
     document.getElementById('fixedRateClear').onclick=function(){
       inp.value='';
       localStorage.removeItem('JG_FIXED_RATE');
+      fetchOnline();
       if(typeof toast==='function') toast('FIXED RATE IMEONDOLEWA');
     };
   }
-
-  var inp2=document.getElementById('fixedRateInput');
-  var v2=inp2?(parseFloat(inp2.value)||0):0;
-  if(v2>0 && document.activeElement!==rateInput && parseFloat(rateInput.value)!==v2){
-    rateInput.value=v2;
-    rateInput.dispatchEvent(new Event('change',{bubbles:true}));
-  }
+  var label=box.querySelector('label');
+  if(label && label.textContent.indexOf('RATE')!==-1)
+    label.textContent='🌐 ONLINE RATE (mwongozo)';
 }
-setInterval(ensure,1000);
+
+document.addEventListener('click',function(e){
+  if(e.target.id==='rateOnline'){
+    e.preventDefault(); e.stopImmediatePropagation();
+    fetchOnline();
+    return;
+  }
+  if(e.target.id==='btnToUSD' || e.target.id==='btnToTZS'){
+    if(fixedVal()>0) setInternalToFixed();
+  }
+},true);
+
+document.addEventListener('change',function(e){
+  if(e.target.classList && (e.target.classList.contains('description') ||
+     e.target.classList.contains('accessoryDescription') ||
+     e.target.classList.contains('glassType'))){
+    if(fixedVal()>0) setTimeout(setInternalToFixed,80);
+  }
+},true);
+
+setInterval(function(){ ensure(); showOnline(); },1000);
 ensure();
+fetchOnline();
+setInterval(fetchOnline,5*60*1000);
 })();
 </script></body>  
 </html>

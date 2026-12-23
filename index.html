@@ -9193,7 +9193,7 @@ if(!rateManual)fetchRate();
 /* ===== CURRENCY LABELS $ / TZS KILA SEHEMU ===== */
 (function(){
 function cur(){return localStorage.getItem('JG_CURRENCY')||'TZS';}
-function sym(){return cur()==='USD'?'$':'TZS';}
+function sym(){return cur()==='USD'?'$':'';}
 
 var _calc=window.calculateTotals;
 window.calculateTotals=function(){
@@ -9210,8 +9210,8 @@ function labels(){
  var s=sym();
  document.querySelectorAll('.order-table th').forEach(function(th){
   var t=th.textContent.trim();
-  if(t.indexOf('UNIT PRICE')===0)th.textContent='UNIT PRICE ('+s+')';
-  if(t.indexOf('AMOUNT')===0)th.textContent='AMOUNT ('+s+')';
+  if(t.indexOf('UNIT PRICE')===0)th.textContent='UNIT PRICE'+(s?' ('+s+')':'');
+  if(t.indexOf('AMOUNT')===0)th.textContent='AMOUNT'+(s?' ('+s+')':'');
  });
  var bp=document.getElementById('bulkPrice');
  if(bp){var lb=bp.parentElement.querySelector('label');if(lb)lb.textContent='Price ('+s+')';}
@@ -9248,12 +9248,12 @@ var _r=window.renderInvoice;
 window.renderInvoice=function(data){
  _r(data);
  var c=(data&&data.currency)||cur();
- var s=c==='USD'?'$':'TZS';
+ var s=c==='USD'?'$':'';
  setTimeout(function(){
   document.querySelectorAll('#invoicePaper th').forEach(function(th){
    var t=th.textContent.trim();
-   if(t.indexOf('UNIT PRICE')===0)th.textContent='UNIT PRICE ('+s+')';
-   if(t.indexOf('AMOUNT')===0)th.textContent='AMOUNT ('+s+')';
+   if(t.indexOf('UNIT PRICE')===0)th.textContent='UNIT PRICE'+(s?' ('+s+')':'');
+   if(t.indexOf('AMOUNT')===0)th.textContent='AMOUNT'+(s?' ('+s+')':'');
   });
   document.querySelectorAll('#invoiceGlassRows tr').forEach(function(r){
    var cs=r.querySelectorAll('td');

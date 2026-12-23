@@ -9596,5 +9596,62 @@ window.renderInvoice=function(data){
   },1450);
 };
 })();
+</script><script>
+/* ===== FIX 11: MISHALE ISIONGEZE WALA KUPUNGUZA NAMBA, ISAFIRI TU ===== */
+(function(){
+function fields(){
+  return [].slice.call(document.querySelectorAll(
+    'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
+  )).filter(function(el){
+    return el.offsetParent!==null;
+  });
+}
+function move(el,dir){
+  var list=fields();
+  var i=list.indexOf(el);
+  var next=list[i+dir];
+  if(next){
+    next.focus();
+    if(next.select) try{ next.select(); }catch(e){}
+  }
+}
+
+document.addEventListener('keydown',function(e){
+  var el=e.target;
+  if(!el || !el.matches || !el.matches('input, select, textarea')) return;
+
+  if(e.key==='ArrowUp'){
+    e.preventDefault();
+    move(el,-1);
+  }
+  else if(e.key==='ArrowDown'){
+    e.preventDefault();
+    move(el,1);
+  }
+  else if(e.key==='ArrowLeft' && el.type==='number'){
+    /* Caret ikiwa mwanzo kabisa, rudi field iliyopita */
+    if(el.selectionStart===0 && el.selectionEnd===0){
+      e.preventDefault();
+      move(el,-1);
+    }
+  }
+  else if(e.key==='ArrowRight' && el.type==='number'){
+    /* Caret ikiwa mwisho kabisa, nenda field inayofuata */
+    var len=(el.value||'').length;
+    if(el.selectionStart===len && el.selectionEnd===len){
+      e.preventDefault();
+      move(el,1);
+    }
+  }
+},true);
+
+/* Ficha pia vile vitufe vidogo vya kuongeza/kupunguza ndani ya box */
+var style=document.createElement('style');
+style.textContent=
+ 'input[type=number]::-webkit-inner-spin-button,'+
+ 'input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}'+
+ 'input[type=number]{-moz-appearance:textfield;appearance:textfield}';
+document.head.appendChild(style);
+})();
 </script></body>  
 </html>

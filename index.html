@@ -9653,5 +9653,59 @@ style.textContent=
  'input[type=number]{-moz-appearance:textfield;appearance:textfield}';
 document.head.appendChild(style);
 })();
+</script><script>
+/* ===== FIX 12: UKIRUDI UKUTE CURRENCY ULIYOACHA, BEI ISIPUNGUE TENA ===== */
+(function(){
+function saved(){ return localStorage.getItem('JG_CURRENCY')||'TZS'; }
+
+function paintButtons(){
+  var cur=saved();
+  var usd=document.getElementById('btnToUSD');
+  var tzs=document.getElementById('btnToTZS');
+  if(usd){
+    usd.style.opacity = cur==='USD' ? '1' : '0.55';
+    usd.style.outline = cur==='USD' ? '3px solid #16a34a' : 'none';
+  }
+  if(tzs){
+    tzs.style.opacity = cur==='TZS' ? '1' : '0.55';
+    tzs.style.outline = cur==='TZS' ? '3px solid #16a34a' : 'none';
+  }
+}
+
+/* Ulinzi: ukiwa tayari USD, kubonyeza USD tena kusigawanye bei */
+document.addEventListener('click',function(e){
+  if(e.target.id==='btnToUSD'){
+    if(saved()==='USD'){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if(typeof toast==='function') toast('TAYARI UPO USD, BEI HAIJABADILIKA');
+      paintButtons();
+      return;
+    }
+    localStorage.setItem('JG_CURRENCY','USD');
+  }
+  if(e.target.id==='btnToTZS'){
+    if(saved()==='TZS'){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if(typeof toast==='function') toast('TAYARI UPO TSH, BEI HAIJABADILIKA');
+      paintButtons();
+      return;
+    }
+    localStorage.setItem('JG_CURRENCY','TZS');
+  }
+  setTimeout(paintButtons,200);
+},true);
+
+/* Ukirudi kwenye mfumo, rudisha muonekano wa currency uliyoacha.
+   Hatubonyezi kitufe, kwa hiyo bei haigawanywi wala kuzidishwa. */
+var tries=0;
+var iv=setInterval(function(){
+  paintButtons();
+  tries++;
+  if(tries>10) clearInterval(iv);
+},500);
+paintButtons();
+})();
 </script></body>  
 </html>

@@ -44,7 +44,9 @@ setTimeout(function(){
   document.body.appendChild(bar);setTimeout(function(){bar.remove();},6000);
  }
 },6000);
-function showLogin(msg){
+function showLogin(msg){ 
+if(!box.parentNode)document.documentElement.appendChild(box);
+started=false;
  box.innerHTML='<div style="width:100%;max-width:340px"><h2>JAVA GLASS</h2><p>'+(msg||'Ingia kuendelea ulipoishia')+'</p>'+
  '<input id="fbEmail" type="email" placeholder="Email" style="width:100%;padding:14px;margin:8px 0;border-radius:8px;border:0">'+
  '<input id="fbPass" type="password" placeholder="Password" style="width:100%;padding:14px;margin:8px 0;border-radius:8px;border:0">'+
@@ -9001,6 +9003,191 @@ var LOGOUT_TIME = 30 * 1000;
   document.getElementById('pinInput').addEventListener('keydown', function(e){
     if(e.key === 'Enter') document.getElementById('pinBtn').click();
   });
+})();
+</script><script>
+/* ===== DOLLAR PRICE - BILA EXCHANGE RATE ===== */
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.classList && t.classList.contains('unitPrice')){
+    var row=t.closest('.glass-row');
+    if(row) row.dataset.manualPrice="1";
+  }
+},true);
+
+var _origApplyGlassPrice=window.applyGlassPrice;
+window.applyGlassPrice=function(row){
+  var p=row.querySelector('.unitPrice');
+  if(row.dataset.manualPrice==="1" && p && p.value!=="") return;
+  if(p && p.value==="") delete row.dataset.manualPrice;
+  return _origApplyGlassPrice(row);
+};
+var _origUpdateNonTemp=window.updateNonTemperedPrice;
+window.updateNonTemperedPrice=function(row){
+  var p=row.querySelector('.unitPrice');
+  if(row.dataset.manualPrice==="1" && p && p.value!==""){ calculateTotals(); return; }
+  return _origUpdateNonTemp(row);
+};
+
+setInterval(function(){
+  document.querySelectorAll('.unitPrice,#bulkPrice,.accessoryPrice,.extraPrice,.dbGlassPrice,.dbAccessoryPrice,#dbBulkPrice').forEach(function(el){
+    el.setAttribute('step','any');
+    el.setAttribute('inputmode','decimal');
+  });
+},500);
+
+var _origRenderUSD=window.renderInvoice;
+window.renderInvoice=function(data){
+  _origRenderUSD(data);
+  setTimeout(function(){
+    document.querySelectorAll('#invoicePaper th').forEach(function(th){
+      if(th.textContent.trim()==='UNIT PRICE') th.textContent='UNIT PRICE (USD)';
+      if(th.textContent.trim()==='AMOUNT') th.textContent='AMOUNT (USD)';
+    });
+    document.querySelectorAll('#invoiceGlassRows tr').forEach(function(r){
+      var txt=(r.textContent||'').toUpperCase();
+      if(txt.indexOf('TOTAL PAYABLE')!==-1 || txt.indexOf('GRAND TOTAL')!==-1){
+        var cs=r.querySelectorAll('td');
+        if(cs.length>=8 && cs[7].textContent.indexOf('USD')===-1)
+          cs[7].textContent='USD '+cs[7].textContent.trim();
+      }
+    });
+  },450);
+};
+</script><script>
+/* ===== CURRENCY CONVERTER USD <-> TZS ===== */
+(function(){
+var cur=localStorage.getItem('JG_CURRENCY')||'TZS';
+var rate=parseFloat(localStorage.getItem('JG_RATE'))||0;
+var rateManual=localStorage.getItem('JG_RATE_MANUAL')==='1';
+window.JG_CURRENCY=function(){return cur;};
+
+function save(){localStorage.setItem('JG_CURRENCY',cur);if(rate)localStorage.setItem('JG_RATE',rate);localStorage.setItem('JG_RATE_MANUAL',rateManual?'1':'0');}
+function fmtRate(){return rate?('1 USD = '+rate.toLocaleString()+' TZS'):'';}
+
+var gen=document.querySelector('.generate');
+if(!gen||document.getElementById('currencyBox'))return;
+var box=document.createElement('div');
+box.id='currencyBox';
+box.style.cssText='margin:12px 0;padding:12px;border:2px solid #f59342;border-radius:12px;background:#fff;color:#111';
+box.innerHTML=
+ '<div style="font-weight:900;margin-bottom:8px">💱 CURRENCY: <span id="curNow"></span></div>'+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+ '<button type="button" id="btnToUSD" style="flex:1;padding:13px;border:none;border-radius:10px;background:#0B5ED7;color:#fff;font-weight:900">PRICE TO USD $</button>'+
+ '<button type="button" id="btnToTZS" style="flex:1;padding:13px;border:none;border-radius:10px;background:#20b66b;color:#fff;font-weight:900">PRICE TO TZS</button></div>'+
+ '<div style="display:flex;gap:8px;margin-top:10px;align-items:center">'+
+ '<label style="font-size:12px;font-weight:800;color:#111">RATE (1 USD = ? TZS)</label>'+
+ '<input id="rateInput" type="number" step="any" inputmode="decimal" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid #ccc;color:#111;font-weight:800">'+
+ '<button type="button" id="rateOnline" style="padding:10px;border:none;border-radius:8px;background:#f59342;color:#111;font-weight:900">🌐 ONLINE</button></div>'+
+ '<div id="rateStatus" style="font-size:11px;color:#555;margin-top:6px"></div>';
+gen.parentNode.insertBefore(box,gen);
+
+var rateInput=document.getElementById('rateInput');
+var status=document.getElementById('rateStatus');
+function refreshUI(){
+ document.getElementById('curNow').textContent=cur;
+ rateInput.value=rate||'';
+ status.textContent=fmtRate()+(rate?(rateManual?' (umeweka mwenyewe)':' (online)'): ' - inatafuta rate online...');
+ var bu=document.getElementById('btnToUSD'),bt=document.getElementById('btnToTZS');
+ bu.disabled=(cur==='USD');bt.disabled=(cur==='TZS');
+ bu.style.opacity=bu.disabled?.4:1;bt.style.opacity=bt.disabled?.4:1;
+}
+function fetchRate(){
+ status.textContent='Inachukua rate online...';
+ fetch('https://open.er-api.com/v6/latest/USD').then(function(r){return r.json();}).then(function(d){
+  if(d&&d.rates&&d.rates.TZS){rate=Math.round(d.rates.TZS*100)/100;rateManual=false;save();refreshUI();}
+  else status.textContent='Rate online haikupatikana, weka mwenyewe.';
+ }).catch(function(){status.textContent='Hakuna internet ya rate, tumia uliyoweka au weka mwenyewe.';refreshUI();});
+}
+rateInput.addEventListener('change',function(){
+ var v=parseFloat(rateInput.value);
+ if(v>0){rate=v;rateManual=true;save();refreshUI();toast('RATE IMEWEKWA: '+fmtRate());}
+});
+document.getElementById('rateOnline').onclick=fetchRate;
+
+function convertValue(v,to){
+ if(!v)return v;
+ return to==='USD'?Math.round((v/rate)*10000)/10000:Math.round(v*rate);
+}
+function convertAll(to){
+ if(to===cur)return;
+ if(!rate||rate<=0){alert('Weka RATE kwanza au bonyeza ONLINE');return;}
+ document.querySelectorAll('.unitPrice,.extraPrice,.accessoryPrice,#bulkPrice').forEach(function(el){
+  var v=parseFloat(el.value);if(v>0)el.value=convertValue(v,to);
+ });
+ ['discountInputOrder','discountInputAcc'].forEach(function(id){
+  var inp=document.getElementById(id);
+  var ty=document.getElementById(id==='discountInputOrder'?'discountTypeOrder':'discountTypeAcc');
+  if(inp&&ty&&ty.value==='amount'){var v=parseFloat(inp.value);if(v>0)inp.value=convertValue(v,to);}
+ });
+ cur=to;save();refreshUI();
+ calculateTotals();saveDraft();
+ toast('BEI ZOTE SASA NI '+cur+' ('+fmtRate()+')');
+}
+document.getElementById('btnToUSD').onclick=function(){convertAll('USD');};
+document.getElementById('btnToTZS').onclick=function(){convertAll('TZS');};
+
+/* Bei za Control Panel ni TZS: ukiwa USD zigawanywe zenyewe */
+var _a=window.applyGlassPrice;
+window.applyGlassPrice=function(row){
+ var p=row.querySelector('.unitPrice');
+ var manual=row.dataset.manualPrice==='1'&&p&&p.value!=='';
+ _a(row);
+ if(cur==='USD'&&!manual&&p&&parseFloat(p.value)>0)p.value=convertValue(parseFloat(p.value),'USD');
+};
+var _u=window.updateNonTemperedPrice;
+window.updateNonTemperedPrice=function(row){
+ var p=row.querySelector('.unitPrice');
+ var manual=row.dataset.manualPrice==='1'&&p&&p.value!=='';
+ _u(row);
+ if(cur==='USD'&&!manual&&p&&parseFloat(p.value)>0){p.value=convertValue(parseFloat(p.value),'USD');calculateTotals();}
+};
+var _e=window.addExtra;
+window.addExtra=function(type){
+ _e(type);
+ if(cur==='USD'){
+  var rows=document.querySelectorAll('#extraRows .extra-row');
+  var r=rows[rows.length-1];
+  if(r){var p=r.querySelector('.extraPrice');if(parseFloat(p.value)>0)p.value=convertValue(parseFloat(p.value),'USD');calculateTotals();}
+ }
+};
+document.addEventListener('change',function(e){
+ if(cur==='USD'&&e.target.classList&&e.target.classList.contains('accessoryDescription')){
+  var row=e.target.closest('.accessory-row');
+  setTimeout(function(){
+   if(!row)return;var p=row.querySelector('.accessoryPrice');
+   var v=parseFloat(p.value);
+   if(v>1000){p.value=convertValue(v,'USD');calculateTotals();saveDraft();}
+  },60);
+ }
+});
+
+/* Invoice itoke kwa currency uliyochagua */
+var _b=window.buildCurrentInvoiceData;
+window.buildCurrentInvoiceData=function(req){
+ var d=_b(req);if(d){d.currency=cur;d.rate=rate;}return d;
+};
+var _r=window.renderInvoice;
+window.renderInvoice=function(data){
+ _r(data);
+ var c=(data&&data.currency)||cur;
+ setTimeout(function(){
+  document.querySelectorAll('#invoicePaper th').forEach(function(th){
+   var t=th.textContent.trim();
+   if(t.indexOf('UNIT PRICE')===0)th.textContent='UNIT PRICE ('+c+')';
+   if(t.indexOf('AMOUNT')===0)th.textContent='AMOUNT ('+c+')';
+  });
+  document.querySelectorAll('#invoiceGlassRows tr').forEach(function(r){
+   var txt=(r.textContent||'').toUpperCase();
+   if(txt.indexOf('TOTAL PAYABLE')!==-1||txt.indexOf('GRAND TOTAL')!==-1){
+    var cs=r.querySelectorAll('td');
+    if(cs.length>=8)cs[7].textContent=c+' '+cs[7].textContent.replace(/^(USD|TZS)\s*/,'').trim();
+   }
+  });
+ },650);
+};
+
+refreshUI();
+if(!rateManual)fetchRate();
 })();
 </script></body>  
 </html>

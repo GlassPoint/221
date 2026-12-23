@@ -9480,5 +9480,121 @@ ensure();
 fetchOnline();
 setInterval(fetchOnline,5*60*1000);
 })();
+</script><script>
+/* ===== FIX 10: DISCOUNT IHESABIWE KWENYE SUBTOTAL ULIYO-EDIT (USD TU) ===== */
+(function(){
+function n(v){return parseFloat(String(v||'').replace(/[^0-9.\-]/g,''))||0;}
+function fmt(v){return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+var manAcc=null, manGlass=null;
+
+document.addEventListener('input',function(e){
+  if(e.target.id==='accessorySubtotal') manAcc=n(e.target.textContent);
+  else if(e.target.id==='orderGrandTotal') manGlass=n(e.target.textContent);
+  else if(e.target.closest && e.target.closest('.glass-row,.accessory-row,.extra-row')){
+    manAcc=null; manGlass=null;
+  }
+},true);
+
+function discountInfo(kind){
+  var ids = kind==='acc'
+    ? ['accessoryDiscountType','accDiscountType','discountTypeAccessories']
+    : ['discountType','glassDiscountType'];
+  var vids = kind==='acc'
+    ? ['accessoryDiscountValue','accDiscountValue','accessoryDiscount','discountValueAccessories']
+    : ['discountValue','glassDiscountValue','discountAmount'];
+  var typeEl=null, valEl=null, i;
+  for(i=0;i<ids.length;i++){ typeEl=document.getElementById(ids[i]); if(typeEl) break; }
+  for(i=0;i<vids.length;i++){ valEl=document.getElementById(vids[i]); if(valEl) break; }
+  if(!typeEl || !valEl){
+    var sels=[].slice.call(document.querySelectorAll('select')).filter(function(s){
+      return /percent|%/i.test(s.value+' '+s.textContent);
+    });
+    var s = kind==='acc' ? sels[sels.length-1] : sels[0];
+    if(s){
+      typeEl=typeEl||s;
+      if(!valEl){
+        var scope=s.closest('div,section');
+        for(i=0;i<4 && scope && !valEl;i++){
+          valEl=scope.querySelector('input[type="number"],input:not([type])');
+          scope=scope.parentElement;
+        }
+      }
+    }
+  }
+  if(!valEl) return {percent:false,value:0};
+  var isPercent = typeEl ? /percent|%/i.test(typeEl.value) : false;
+  return {percent:isPercent, value:n(valEl.value)};
+}
+function discountOn(base,kind){
+  var d=discountInfo(kind);
+  return d.percent ? base*d.value/100 : d.value;
+}
+
+/* Screen: USD tu */
+setInterval(function(){
+  if(localStorage.getItem('JG_CURRENCY')!=='USD') return;
+  if(manAcc===null && manGlass===null) return;
+  var vatRate=(typeof settings!=='undefined')?n(settings.vat):18;
+  var cur='$ ';
+  var tp=document.getElementById('totalPayableAmount');
+  var g=document.getElementById('orderGrandTotal');
+  var a=document.getElementById('accessorySubtotal');
+  var av=document.getElementById('accessoryVAT');
+  var accOnly=document.getElementById('accessoryOnlyMode');
+  var glassOnly=document.getElementById('glassOnlyMode');
+  var gv=(manGlass!==null)?manGlass:n(g&&g.textContent);
+  var accV=(manAcc!==null)?manAcc:n(a&&a.textContent);
+  if(av && manAcc!==null) av.textContent=cur+fmt(accV*vatRate/100);
+  if(!tp) return;
+  if(accOnly&&accOnly.checked){
+    tp.textContent=cur+fmt(accV+accV*vatRate/100-discountOn(accV,'acc'));
+  }else if(glassOnly&&glassOnly.checked){
+    tp.textContent=cur+fmt(gv);
+  }else{
+    tp.textContent=cur+fmt(gv+accV-discountOn(accV,'acc'));
+  }
+},800);
+
+/* Invoice: USD tu */
+var _render=window.renderInvoice;
+window.renderInvoice=function(data){
+  _render(data);
+  var d=data||{};
+  setTimeout(function(){
+    if(d.currency!=='USD') return;
+    var cur='$ ';
+    var vatRate=(typeof settings!=='undefined')?n(settings.vat):18;
+    var accSub=(manAcc!==null)?manAcc:(d.accessorySubtotal||0);
+    var accDisc=discountOn(accSub,'acc');
+    var rows=document.querySelectorAll('#invoiceGlassRows tr');
+    var grandRows=[];
+    rows.forEach(function(r){
+      var txt=(r.textContent||'').toUpperCase();
+      var cs=r.querySelectorAll('td');
+      if(cs.length<2) return;
+      var cell=cs[cs.length-2];
+      if(txt.indexOf('DISCOUNT')!==-1 && txt.indexOf('ACCESSORIES')!==-1){
+        cell.textContent=cur+fmt(accDisc);
+      }
+      if(txt.indexOf('GRAND TOTAL')!==-1 || txt.indexOf('TOTAL PAYABLE')!==-1){
+        grandRows.push(r);
+      }
+    });
+    if(grandRows.length){
+      var total;
+      if(d.accessoryOnly){
+        total=accSub+accSub*vatRate/100-accDisc;
+      }else if(d.glassOnly){
+        total=(manGlass!==null)?manGlass:(d.grandTotal||0);
+      }else{
+        total=((manGlass!==null)?manGlass:((d.subtotal||0)+(d.vat||0)-(d.discount||0)))
+              +accSub-accDisc;
+      }
+      var cs=grandRows[grandRows.length-1].querySelectorAll('td');
+      cs[cs.length-2].textContent=cur+fmt(total);
+    }
+  },1450);
+};
+})();
 </script></body>  
 </html>

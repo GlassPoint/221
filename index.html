@@ -8944,8 +8944,8 @@ setInterval(function(){
 
 <script>
 (function(){
-  var PIN_TIME = 10 * 1000;
-var LOGOUT_TIME = 30 * 1000;
+  var PIN_TIME = 15 * 60 * 1000;
+var LOGOUT_TIME = 30 * 60 * 1000;
   var pinTimer = null, logoutTimer = null, locked = false;
 
   function lock(){
@@ -9270,6 +9270,182 @@ window.renderInvoice=function(data){
   });
  },800);
 };
+})();
+</script><script>
+/* ===== FIX 1: MANUAL EDIT IFIKE KWENYE INVOICE ===== */
+(function(){
+function n(v){return parseFloat(String(v||'').replace(/[^0-9.\-]/g,''))||0;}
+function fmt(v){return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+var manGlass=null, manAcc=null;
+
+document.addEventListener('input',function(e){
+  if(e.target.id==='orderGrandTotal') manGlass=n(e.target.textContent);
+  else if(e.target.id==='accessorySubtotal') manAcc=n(e.target.textContent);
+  else if(e.target.closest && e.target.closest('.glass-row,.accessory-row,.extra-row')){
+    manGlass=null; manAcc=null;
+  }
+},true);
+
+var _calc=window.calculateTotals;
+window.calculateTotals=function(){
+  var r=_calc();
+  var g=document.getElementById('orderGrandTotal');
+  var a=document.getElementById('accessorySubtotal');
+  var t=document.getElementById('totalPayableAmount');
+  var cur=(localStorage.getItem('JG_CURRENCY')==='USD')?'$ ':'';
+  if(manGlass!==null && g) g.textContent=cur+fmt(manGlass);
+  if(manAcc!==null && a) a.textContent=cur+fmt(manAcc);
+  if(t){
+    var gv=manGlass!==null?manGlass:n(g&&g.textContent);
+    var av=manAcc!==null?manAcc:n(a&&a.textContent);
+    var accOnly=document.getElementById('accessoryOnlyMode');
+    var glassOnly=document.getElementById('glassOnlyMode');
+    var vatRate=(typeof settings!=='undefined')?n(settings.vat):18;
+    if(accOnly&&accOnly.checked) t.textContent=cur+fmt(av+av*vatRate/100);
+    else if(glassOnly&&glassOnly.checked) t.textContent=cur+fmt(gv);
+    else t.textContent=cur+fmt(gv+av);
+  }
+  return r;
+};
+
+var _build=window.buildCurrentInvoiceData;
+window.buildCurrentInvoiceData=function(req){
+  var d=_build(req); if(!d) return d;
+  var vatRate=(typeof settings!=='undefined')?n(settings.vat):18;
+  if(manAcc!==null){
+    d.accessorySubtotal=manAcc;
+    d.manualAccSubtotal=manAcc;
+  }
+  if(d.accessoryOnly){
+    d.accessoryVAT=d.accessorySubtotal*vatRate/100;
+    d.vat=d.accessoryVAT;
+    d.grandTotal=d.accessorySubtotal+d.accessoryVAT-(d.accessoryDiscount||0);
+  }else if(d.glassOnly){
+    if(manGlass!==null) d.grandTotal=manGlass;
+  }else{
+    var glassPart=(manGlass!==null)?manGlass:(d.subtotal+d.vat-(d.discount||0));
+    d.grandTotal=glassPart+d.accessorySubtotal-(d.accessoryDiscount||0);
+  }
+  d.manualGlassGrand=manGlass;
+  window.__fix1Data=d;
+  return d;
+};
+
+var _render=window.renderInvoice;
+window.renderInvoice=function(data){
+  _render(data);
+  var d=data||window.__fix1Data; if(!d) return;
+  setTimeout(function(){
+    var cur=(d.currency==='USD')?'$ ':'';
+    var vatRate=(typeof settings!=='undefined')?n(settings.vat):18;
+    var rows=document.querySelectorAll('#invoiceGlassRows tr');
+    var seenAcc=false;
+    rows.forEach(function(r){
+      var txt=(r.textContent||'').toUpperCase();
+      var cs=r.querySelectorAll('td');
+      if(txt.indexOf('ACCESSORIES')!==-1) seenAcc=true;
+      if((seenAcc||d.accessoryOnly) && txt.indexOf('SUBTOTAL')!==-1 && cs.length>=8){
+        cs[7].textContent=cur+fmt(d.accessorySubtotal||0);
+      }
+      if((seenAcc||d.accessoryOnly) && txt.indexOf('VAT')!==-1 && cs.length>=8){
+        cs[7].textContent=cur+fmt((d.accessorySubtotal||0)*vatRate/100);
+      }
+    });
+    for(var i=rows.length-1;i>=0;i--){
+      var t=(rows[i].textContent||'').toUpperCase();
+      if(t.indexOf('GRAND TOTAL')!==-1||t.indexOf('TOTAL PAYABLE')!==-1){
+        var cs=rows[i].querySelectorAll('td');
+        if(cs.length>=8) cs[7].textContent=cur+fmt(d.grandTotal||0);
+        break;
+      }
+    }
+  },950);
+};
+})();
+</script<script>
+/* ===== FIX 2: FIXED RATE YANGU, ONLINE NI YA KUANGALIA TU ===== */
+(function(){
+function init(){
+  var box=document.getElementById('currencyBox');
+  var rateInput=document.getElementById('rateInput');
+  var status=document.getElementById('rateStatus');
+  if(!box||!rateInput) return false;
+  if(document.getElementById('fixedRateBox')) return true;
+
+  var div=document.createElement('div');
+  div.id='fixedRateBox';
+  div.style.cssText='display:flex;gap:8px;margin-top:10px;align-items:center;padding:10px;border:3px solid red;border-radius:10px;background:#fff5f5';
+  div.innerHTML=
+   '<label style="font-size:12px;font-weight:900;color:red">🔴 FIXED RATE YANGU (1 USD = ? TZS)</label>'+
+   '<input id="fixedRateInput" type="number" step="any" inputmode="decimal" placeholder="Mf: 2900" style="flex:1;padding:11px;border-radius:8px;border:2px solid red;color:#111;font-weight:900;font-size:16px">'+
+   '<button type="button" id="fixedRateClear" style="padding:11px;border:none;border-radius:8px;background:red;color:#fff;font-weight:900">ONDOA</button>';
+  box.appendChild(div);
+
+  var fixedInput=document.getElementById('fixedRateInput');
+  var saved=parseFloat(localStorage.getItem('JG_FIXED_RATE'))||0;
+  if(saved>0) fixedInput.value=saved;
+
+  function applyFixed(){
+    var v=parseFloat(fixedInput.value)||0;
+    if(v>0){
+      localStorage.setItem('JG_FIXED_RATE',v);
+      if(parseFloat(rateInput.value)!==v){
+        rateInput.value=v;
+        rateInput.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      if(status) status.textContent='🔴 MFUMO UNATUMIA FIXED RATE YAKO: 1 USD = '+v.toLocaleString()+' TZS';
+    }
+  }
+
+  fixedInput.addEventListener('change',function(){
+    applyFixed();
+    if(parseFloat(fixedInput.value)>0 && typeof toast==='function')
+      toast('FIXED RATE IMEWEKWA: '+fixedInput.value);
+  });
+
+  document.getElementById('fixedRateClear').onclick=function(){
+    fixedInput.value='';
+    localStorage.removeItem('JG_FIXED_RATE');
+    if(status) status.textContent='Fixed rate imeondolewa. Bonyeza ONLINE kutumia rate ya soko.';
+    if(typeof toast==='function') toast('FIXED RATE IMEONDOLEWA');
+  };
+
+  /* ONLINE: ionyeshe tu, isiandike juu ya fixed rate */
+  var onlineBtn=document.getElementById('rateOnline');
+  if(onlineBtn){
+    onlineBtn.addEventListener('click',function(e){
+      var v=parseFloat(fixedInput.value)||0;
+      if(v<=0) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if(status) status.textContent='Inaangalia rate ya online...';
+      fetch('https://script.google.com/macros/s/AKfycbyHRx2dRdLwodgplL7484F3F_2UTpYlx3DhIxlzqixHm-i6WxSAZuPTUeLU6OzYveu84w/exec')
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(d&&d.rate){
+          if(status) status.textContent='🌐 ONLINE: 1 USD = '+Number(d.rate).toLocaleString()+' TZS  |  🔴 MFUMO UNATUMIA FIXED: '+v.toLocaleString()+' TZS';
+        }
+        applyFixed();
+      })
+      .catch(function(){
+        if(status) status.textContent='Online haikupatikana. 🔴 MFUMO UNATUMIA FIXED: '+v.toLocaleString()+' TZS';
+        applyFixed();
+      });
+    },true);
+  }
+
+  /* Kila ukifungua mfumo, fixed rate irudi yenyewe */
+  setTimeout(applyFixed,1200);
+  setInterval(function(){
+    var v=parseFloat(fixedInput.value)||0;
+    if(v>0 && document.activeElement!==rateInput && parseFloat(rateInput.value)!==v) applyFixed();
+  },1500);
+
+  return true;
+}
+if(!init()){
+  var tries=0;
+  var iv=setInterval(function(){ if(init()||++tries>20) clearInterval(iv); },500);
+}
 })();
 </script></body>  
 </html>

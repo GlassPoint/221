@@ -9355,7 +9355,7 @@ setInterval(function(){
 },700);
 })();
 </script><script>
-/* ===== FIX 8: ONLINE NI MWONGOZO, FIXED NDIO INAFANYA KAZI ===== */
+/* ===== FIX 9: MUUNDO WA TICK, ONLINE INAONEKANA YOTE, FIXED INAFANYA KAZI ===== */
 (function(){
 var onlineRate=0;
 function rateInput(){return document.getElementById('rateInput');}
@@ -9367,8 +9367,8 @@ function showOnline(){
   var r=rateInput(), s=statusEl(), v=fixedVal();
   if(r && onlineRate>0 && document.activeElement!==r) r.value=onlineRate;
   if(s && onlineRate>0){
-    s.textContent='🌐 ONLINE (mwongozo): 1 USD = '+onlineRate.toLocaleString()+' TZS'
-      +(v>0?'  |  🔴 CALCULATION INATUMIA FIXED: '+v.toLocaleString()+' TZS':'');
+    s.textContent='🌐 Online: '+onlineRate.toLocaleString()+' TZS'
+      +(v>0?'  |  🔴 Fixed: '+v.toLocaleString()+' inafanya kazi':'');
   }
 }
 function setInternalToFixed(){
@@ -9387,10 +9387,44 @@ function fetchOnline(){
   }).catch(function(){});
 }
 
+function fixLayout(box){
+  var r=rateInput();
+  if(!r) return;
+  var row=r.parentNode;
+  if(row){
+    row.style.display='flex';
+    row.style.alignItems='center';
+    row.style.gap='8px';
+    row.style.flexWrap='nowrap';
+  }
+  var label=row?row.querySelector('label'):null;
+  if(label){
+    label.textContent='RATE (1 USD = ? TZS)';
+    label.style.fontSize='12px';
+    label.style.fontWeight='800';
+    label.style.color='#111';
+    label.style.whiteSpace='nowrap';
+    label.style.flex='0 1 auto';
+  }
+  r.style.flex='1 1 110px';
+  r.style.minWidth='110px';
+  r.style.width='110px';
+  r.style.padding='10px';
+  r.style.fontSize='15px';
+  r.style.fontWeight='800';
+  var btn=document.getElementById('rateOnline');
+  if(btn){
+    btn.style.flex='0 0 auto';
+    btn.style.padding='10px 12px';
+    btn.style.whiteSpace='nowrap';
+  }
+}
+
 function ensure(){
   var boxes=document.querySelectorAll('#currencyBox');
   if(!boxes.length||!rateInput()) return;
   var box=boxes[boxes.length-1];
+  fixLayout(box);
   var div=document.getElementById('fixedRateBox');
   if(div && div.parentNode!==box) box.appendChild(div);
   if(!div){
@@ -9420,9 +9454,6 @@ function ensure(){
       if(typeof toast==='function') toast('FIXED RATE IMEONDOLEWA');
     };
   }
-  var label=box.querySelector('label');
-  if(label && label.textContent.indexOf('RATE')!==-1)
-    label.textContent='🌐 ONLINE RATE (mwongozo)';
 }
 
 document.addEventListener('click',function(e){

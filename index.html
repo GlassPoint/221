@@ -9093,10 +9093,10 @@ function refreshUI(){
 }
 function fetchRate(){
  status.textContent='Inachukua rate online...';
- fetch('https://open.er-api.com/v6/latest/USD').then(function(r){return r.json();}).then(function(d){
-  if(d&&d.rates&&d.rates.TZS){rate=Math.round(d.rates.TZS*100)/100;rateManual=false;save();refreshUI();}
-  else status.textContent='Rate online haikupatikana, weka mwenyewe.';
- }).catch(function(){status.textContent='Hakuna internet ya rate, tumia uliyoweka au weka mwenyewe.';refreshUI();});
+fetch('https://script.google.com/macros/s/AKfycbyHRx2dRdLwodgplL7484F3F_2UTpYlx3DhIxlzqixHm-i6WxSAZuPTUeLU6OzYveu84w/exec').then(function(r){return r.json();}).then(function(d){
+if(d&&d.rate){rate=Math.round(d.rate*100)/100;rateManual=false;save();refreshUI();}
+else status.textContent='Rate online haikupatikana, weka mwenyewe.';
+}).catch(function(){status.textContent='Hakuna internet ya rate, tumia uliyoweka au weka mwenyewe.';refreshUI();});
 }
 rateInput.addEventListener('change',function(){
  var v=parseFloat(rateInput.value);
@@ -9229,16 +9229,16 @@ function labels(){
 setInterval(labels,700);labels();
 setTimeout(function(){try{calculateTotals();}catch(e){}},800);
 
-/* ONLINE ikupeleke kwenye source ya rate */
+/* ONLINE ichukue rate ya Google */
 var ob=document.getElementById('rateOnline');
 if(ob)ob.addEventListener('click',function(){
-window.open('https://www.google.com/search?q=1+USD+to+TZS','_blank');
+try{fetchRate();}catch(e){}
 });
 var rs=document.getElementById('rateStatus');
 if(rs&&!document.getElementById('rateSourceLink')){
  var a=document.createElement('a');
 a.id='rateSourceLink';a.href='https://www.google.com/search?q=1+USD+to+TZS';a.target='_blank';
- a.textContent='🔎 Thibitisha rate kwenye source (ExchangeRate-API)';
+ a.textContent='🔎 Thibitisha rate kwenye source ';
  a.style.cssText='display:block;margin-top:4px;font-size:11px;font-weight:800;color:#0B5ED7';
  rs.parentNode.insertBefore(a,rs.nextSibling);
 }

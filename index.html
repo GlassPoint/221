@@ -9929,5 +9929,53 @@ setInterval(function(){
   if(rt>0)lastRate=rt;
 },700);
 })();
+</script><script>
+/* ===== FIX 16: VITUFE VISIZIMWE, BEI IFUATE CURRENCY ILIYOPO ===== */
+(function(){
+function cur(){return localStorage.getItem('JG_CURRENCY')||'TZS';}
+function rate(){
+  var f=document.getElementById('fixedRateInput');
+  var fv=f?(parseFloat(f.value)||0):0;
+  if(fv>0)return fv;
+  var r=document.getElementById('rateInput');
+  return r?(parseFloat(r.value)||0):0;
+}
+function priceEls(){
+  var list=[];
+  document.querySelectorAll('.glass-row .unitPrice').forEach(function(el){list.push(el);});
+  document.querySelectorAll('.accessory-row').forEach(function(row){
+    var nums=row.querySelectorAll('input[type="number"]');
+    if(nums.length)list.push(nums[nums.length-1]);
+  });
+  document.querySelectorAll('.extra-row .extraPrice,#bulkPrice').forEach(function(el){list.push(el);});
+  return list;
+}
+function enforce(){
+  var c=cur();
+  var cn=document.getElementById('curNow');
+  if(cn && cn.textContent!==c)cn.textContent=c;
+  var bu=document.getElementById('btnToUSD'),bt=document.getElementById('btnToTZS');
+  if(bu){bu.disabled=false;bu.style.opacity=c==='USD'?.55:1;
+         bu.style.outline=c==='USD'?'3px solid #16a34a':'none';}
+  if(bt){bt.disabled=false;bt.style.opacity=c==='TZS'?.55:1;
+         bt.style.outline=c==='TZS'?'3px solid #16a34a':'none';}
+  var rt=rate(),changed=false;
+  priceEls().forEach(function(el){
+    var base=parseFloat(el.dataset.baseValue);
+    if(!(base>0)||document.activeElement===el)return;
+    var bc=el.dataset.baseCur||c;
+    var want;
+    if(bc===c)want=base;
+    else if(rt>0)want=bc==='TZS'
+      ?Math.round((base/rt)*10000)/10000
+      :Math.round(base*rt);
+    else return;
+    if(parseFloat(el.value)!==want){el.value=want;changed=true;}
+  });
+  if(changed && typeof calculateTotals==='function')calculateTotals();
+}
+setInterval(enforce,600);
+enforce();
+})();
 </script></body>  
 </html>

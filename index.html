@@ -9832,5 +9832,102 @@ setTimeout(function(){
   });
 },1000);
 })();
+</script><script>
+/* ===== FIX 15: BEI YA ACCESSORY ITAMBULIKE KWA MUUNDO WA ROW ===== */
+(function(){
+function cur(){return localStorage.getItem('JG_CURRENCY')||'TZS';}
+function rate(){
+  var f=document.getElementById('fixedRateInput');
+  var fv=f?(parseFloat(f.value)||0):0;
+  if(fv>0)return fv;
+  var r=document.getElementById('rateInput');
+  return r?(parseFloat(r.value)||0):0;
+}
+function priceEls(){
+  var list=[];
+  document.querySelectorAll('.glass-row .unitPrice').forEach(function(el){list.push(el);});
+  document.querySelectorAll('.accessory-row').forEach(function(row){
+    var nums=row.querySelectorAll('input[type="number"]');
+    if(nums.length)list.push(nums[nums.length-1]);
+  });
+  document.querySelectorAll('.extra-row .extraPrice,#bulkPrice').forEach(function(el){list.push(el);});
+  return list;
+}
+function isPrice(el){return priceEls().indexOf(el)!==-1;}
+function display(el){
+  var base=parseFloat(el.dataset.baseValue);
+  if(!(base>0))return;
+  var bc=el.dataset.baseCur||cur();
+  var rt=rate();
+  if(bc===cur())el.value=base;
+  else if(rt>0)el.value=bc==='TZS'
+    ?Math.round((base/rt)*10000)/10000
+    :Math.round(base*rt);
+}
+function refreshAll(){
+  priceEls().forEach(display);
+  if(typeof calculateTotals==='function')calculateTotals();
+  if(cur()==='TZS'){
+    ['orderSubtotal','orderVAT','orderDiscount','orderGrandTotal',
+     'accessorySubtotal','accessoryVAT','totalPayableAmount'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el)el.textContent=el.textContent.replace(/^\$\s*/,'');
+    });
+  }
+  if(typeof saveDraft==='function')saveDraft();
+}
+
+/* Bei unayoandika mwenyewe ndiyo ya asili */
+document.addEventListener('input',function(e){
+  if(isPrice(e.target)){
+    var v=parseFloat(e.target.value);
+    if(v>0){e.target.dataset.baseValue=v;e.target.dataset.baseCur=cur();}
+  }
+},true);
+
+/* Bei ya catalogue / DB ni TZS */
+document.addEventListener('change',function(e){
+  var row=e.target.closest?e.target.closest('.glass-row,.accessory-row'):null;
+  if(!row)return;
+  setTimeout(function(){
+    var nums=row.querySelectorAll('input[type="number"]');
+    var p=row.querySelector('.unitPrice')||(nums.length?nums[nums.length-1]:null);
+    if(!p)return;
+    var v=parseFloat(p.value);
+    if(!(v>0))return;
+    var base;
+    if(cur()==='USD' && v<1000)base=v*rate();
+    else base=v;
+    p.dataset.baseValue=base;
+    p.dataset.baseCur='TZS';
+    display(p);
+    refreshAll();
+  },150);
+},true);
+
+/* Baada ya kubadilisha currency, onyesha bei kwa anchor */
+document.addEventListener('click',function(e){
+  if(e.target.id==='btnToUSD'||e.target.id==='btnToTZS'){
+    var to=e.target.id==='btnToUSD'?'USD':'TZS';
+    var from=(to==='USD')?'TZS':'USD';
+    priceEls().forEach(function(el){
+      if(!el.dataset.baseValue){
+        var v=parseFloat(el.value);
+        if(v>0){el.dataset.baseValue=v;el.dataset.baseCur=from;}
+      }
+    });
+    setTimeout(refreshAll,80);
+  }
+  if(e.target.id==='fixedRateClear')setTimeout(refreshAll,300);
+},true);
+
+/* Rate ikibadilika, upande usio wa asili uhesabiwe upya */
+var lastRate=0;
+setInterval(function(){
+  var rt=rate();
+  if(rt>0&&lastRate>0&&rt!==lastRate)refreshAll();
+  if(rt>0)lastRate=rt;
+},700);
+})();
 </script></body>  
 </html>

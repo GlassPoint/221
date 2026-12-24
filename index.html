@@ -9977,5 +9977,169 @@ function enforce(){
 setInterval(enforce,600);
 enforce();
 })();
+</script><script>
+/* ===== FIX 17: UNIT PRICE / REMOVE IFANYE KAZI HATA UKIWA USD ===== */
+(function(){
+function cur(){return localStorage.getItem('JG_CURRENCY')||'TZS';}
+function sectionPrices(isGlass){
+  var list=[];
+  if(isGlass){
+    document.querySelectorAll('.glass-row .unitPrice').forEach(function(el){list.push(el);});
+  }else{
+    document.querySelectorAll('.accessory-row').forEach(function(row){
+      var nums=row.querySelectorAll('input[type="number"]');
+      if(nums.length)list.push(nums[nums.length-1]);
+    });
+  }
+  return list;
+}
+document.addEventListener('click',function(e){
+  var head=e.target.closest?e.target.closest('.order-table th,.accessory-head > *'):null;
+  if(!head)return;
+  var txt=(head.textContent||'').trim().toUpperCase();
+  var isGlass=!!head.closest('.order-table');
+  if(txt.indexOf('UNIT PRICE')!==0 && txt!=='REMOVE')return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  var prices=sectionPrices(isGlass);
+  if(txt.indexOf('UNIT PRICE')===0){
+    /* Ficha bei */
+    prices.forEach(function(el){
+      el.dataset.hideValue=el.value;
+      el.dataset.hideBase=el.dataset.baseValue||'';
+      el.dataset.hideBaseCur=el.dataset.baseCur||'';
+      el.value='';
+      delete el.dataset.baseValue;
+      delete el.dataset.baseCur;
+    });
+    head.textContent='REMOVE';
+    head.style.color='#ff5555';
+    head.style.cursor='pointer';
+  }else{
+    /* Rudisha bei */
+    prices.forEach(function(el){
+      if(el.dataset.hideValue!==undefined)el.value=el.dataset.hideValue;
+      if(el.dataset.hideBase){
+        el.dataset.baseValue=el.dataset.hideBase;
+        el.dataset.baseCur=el.dataset.hideBaseCur;
+      }
+      delete el.dataset.hideValue;
+      delete el.dataset.hideBase;
+      delete el.dataset.hideBaseCur;
+    });
+    head.textContent='UNIT PRICE'+(cur()==='USD'?' ($)':'');
+    head.style.color='';
+  }
+  if(typeof calculateTotals==='function')calculateTotals();
+},true);
+})();
+</script><script>
+/* ===== FIX 18: BEI YA CATALOGUE NI TZS, SIYO USD ===== */
+(function(){
+function cur(){return localStorage.getItem('JG_CURRENCY')||'TZS';}
+function rate(){
+  var f=document.getElementById('fixedRateInput');
+  var fv=f?(parseFloat(f.value)||0):0;
+  if(fv>0)return fv;
+  var r=document.getElementById('rateInput');
+  return r?(parseFloat(r.value)||0):0;
+}
+function priceEls(){
+  var list=[];
+  document.querySelectorAll('.glass-row .unitPrice').forEach(function(el){list.push(el);});
+  document.querySelectorAll('.accessory-row').forEach(function(row){
+    var nums=row.querySelectorAll('input[type="number"]');
+    if(nums.length)list.push(nums[nums.length-1]);
+  });
+  return list;
+}
+setInterval(function(){
+  var rt=rate(),changed=false;
+  priceEls().forEach(function(el){
+    var row=el.closest('.glass-row,.accessory-row');
+    var manual=row&&row.dataset.manualPrice==='1';
+    var base=parseFloat(el.dataset.baseValue);
+    if(manual||!(base>1000))return;
+    if(el.dataset.baseCur==='USD'){
+      el.dataset.baseCur='TZS';
+      changed=true;
+    }
+    if(el.dataset.baseCur==='TZS'&&rt>0&&document.activeElement!==el){
+      var want=cur()==='USD'
+        ?Math.round((base/rt)*10000)/10000
+        :base;
+      if(parseFloat(el.value)!==want){el.value=want;changed=true;}
+    }
+  });
+  if(changed&&typeof calculateTotals==='function')calculateTotals();
+},600);
+})();
+/* ===== HIFADHI MAGAPE + EDIT ZA PROFORMA ===== */
+var PF_KEY = 'javaProformaEdits';
+
+function pfTbody(){
+  return document.querySelector('#proformaTable tbody') ||
+         document.querySelector('.proforma tbody') ||
+         document.querySelector('table tbody');
+}
+
+function saveProformaEdits(){
+  var tb = pfTbody(); if(!tb) return;
+  var gaps = [], edits = {}, dataIndex = 0;
+  tb.querySelectorAll('tr').forEach(function(tr){
+    if(tr.innerText.replace(/\s/g,'') === ''){
+      gaps.push(dataIndex);
+    } else {
+      tr.querySelectorAll('td').forEach(function(td, ci){
+        if(td.isContentEditable || td.dataset.edit !== undefined){
+          edits[dataIndex + ':' + ci] = td.innerText;
+        }
+      });
+      dataIndex++;
+    }
+  });
+  if(dataIndex > 0){
+    localStorage.setItem(PF_KEY, JSON.stringify({gaps:gaps, edits:edits}));
+  }
+}
+
+function restoreProformaEdits(){
+  var tb = pfTbody(); if(!tb) return;
+  var saved;
+  try{ saved = JSON.parse(localStorage.getItem(PF_KEY)); }catch(e){}
+  if(!saved) return;
+
+  var rows = Array.prototype.slice.call(tb.querySelectorAll('tr'))
+    .filter(function(tr){ return tr.innerText.replace(/\s/g,'') !== ''; });
+  if(!rows.length) return;
+
+  rows.forEach(function(tr, ri){
+    tr.querySelectorAll('td').forEach(function(td, ci){
+      var v = saved.edits[ri + ':' + ci];
+      if(v !== undefined && td.innerText !== v) td.innerText = v;
+    });
+  });
+
+  if(!tb.querySelector('.gap-row')){
+    var cols = rows[0].children.length;
+    saved.gaps.slice().sort(function(a,b){return b-a;}).forEach(function(after){
+      var gap = document.createElement('tr');
+      gap.className = 'gap-row';
+      gap.innerHTML = '<td colspan="'+cols+'" style="height:28px"></td>';
+      if(after === 0) tb.insertBefore(gap, tb.firstChild);
+      else if(rows[after-1]) rows[after-1].after(gap);
+    });
+  }
+}
+
+document.addEventListener('input', function(e){
+  var tb = pfTbody();
+  if(tb && tb.contains(e.target)) saveProformaEdits();
+});
+
+document.addEventListener('click', function(){
+  saveProformaEdits();
+  setTimeout(restoreProformaEdits, 150);
+}, true);
 </script></body>  
 </html>

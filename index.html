@@ -9056,7 +9056,7 @@ window.renderInvoice=function(data){
 </script><script>
 /* ===== CURRENCY CONVERTER USD <-> TZS ===== */
 (function(){
-var cur='TZS';localStorage.setItem('JG_CURRENCY','TZS');
+var cur=localStorage.getItem('JG_CURRENCY')||'TZS';
 var rate=parseFloat(localStorage.getItem('JG_RATE'))||0;
 var rateManual=localStorage.getItem('JG_RATE_MANUAL')==='1';
 window.JG_CURRENCY=function(){return cur;};

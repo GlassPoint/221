@@ -10074,93 +10074,19 @@ setInterval(function(){
   if(changed&&typeof calculateTotals==='function')calculateTotals();
 },600);
 })();
-/* ===== HIFADHI MAGAPE + EDIT ZA PROFORMA ===== */
-var PF_KEY = 'javaProformaEdits';
-
-function pfTbody(){
-  return document.querySelector('#proformaTable tbody') ||
-         document.querySelector('.proforma tbody') ||
-         document.querySelector('table tbody');
-}
-
-function saveProformaEdits(){
-  var tb = pfTbody(); if(!tb) return;
-  var gaps = [], edits = {}, dataIndex = 0;
-  tb.querySelectorAll('tr').forEach(function(tr){
-    if(tr.innerText.replace(/\s/g,'') === ''){
-      gaps.push(dataIndex);
-    } else {
-      tr.querySelectorAll('td').forEach(function(td, ci){
-        if(td.isContentEditable || td.dataset.edit !== undefined){
-          edits[dataIndex + ':' + ci] = td.innerText;
-        }
-      });
-      dataIndex++;
-    }
-  });
-  if(dataIndex > 0){
-    localStorage.setItem(PF_KEY, JSON.stringify({gaps:gaps, edits:edits}));
-  }
-}
-
-function restoreProformaEdits(){
-  var tb = pfTbody(); if(!tb) return;
-  var saved;
-  try{ saved = JSON.parse(localStorage.getItem(PF_KEY)); }catch(e){}
-  if(!saved) return;
-
-  var rows = Array.prototype.slice.call(tb.querySelectorAll('tr'))
-    .filter(function(tr){ return tr.innerText.replace(/\s/g,'') !== ''; });
-  if(!rows.length) return;
-
-  rows.forEach(function(tr, ri){
-    tr.querySelectorAll('td').forEach(function(td, ci){
-      var v = saved.edits[ri + ':' + ci];
-      if(v !== undefined && td.innerText !== v) td.innerText = v;
-    });
-  });
-
-  if(!tb.querySelector('.gap-row')){
-    var cols = rows[0].children.length;
-    saved.gaps.slice().sort(function(a,b){return b-a;}).forEach(function(after){
-      var gap = document.createElement('tr');
-      gap.className = 'gap-row';
-      gap.innerHTML = '<td colspan="'+cols+'" style="height:28px"></td>';
-      if(after === 0) tb.insertBefore(gap, tb.firstChild);
-      else if(rows[after-1]) rows[after-1].after(gap);
-    });
-  }
-}
-
-document.addEventListener('input', function(e){
-  var tb = pfTbody();
-  if(tb && tb.contains(e.target)) saveProformaEdits();
-});
-
-document.addEventListener('click', function(){
-  saveProformaEdits();
-  setTimeout(restoreProformaEdits, 150);
-}, true);
 </script><script>
-/* ===== FIX 19: MAGAPE + EDIT ZA HOLES/CUTOUT ZISIPOTEKE ===== */
+/* ===== FIX 20: MAGAPE + EDIT ZA HOLES/CUTOUT ZISIPOTEKE ===== */
 (function(){
 function tbody(){return document.getElementById('invoiceGlassRows');}
-function sig(tr){
-  var c=tr.querySelectorAll('td');
-  if(c.length<5)return '';
-  return [c[1].textContent.trim(),c[2].textContent.trim(),
-          c[3].textContent.trim(),c[4].textContent.trim()].join('|');
-}
 function capture(){
   var tb=tbody(); if(!tb||!tb.children.length)return null;
-  var seps=[],extras=[],pos=0,lastSig='';
+  var seps=[],extras=[],pos=0;
   Array.prototype.forEach.call(tb.querySelectorAll('tr'),function(tr){
     if(tr.classList.contains('sep-row')){
-      seps.push({after:pos,sig:lastSig,
-                 text:tr.querySelector('td').textContent});
+      seps.push({after:pos,text:tr.querySelector('td').textContent});
       return;
     }
-    pos++; lastSig=sig(tr);
+    pos++;
     var ed=tr.querySelector('td.desc[contenteditable="true"]');
     if(ed)extras.push(ed.textContent.trim());
   });
@@ -10172,7 +10098,7 @@ function keyFor(data){
   return 'JG_SEP_'+no;
 }
 function save(data){
-  var s=capture(); if(!s)return;
+  var s=capture(); if(!s)return null;
   try{localStorage.setItem(keyFor(data),JSON.stringify(s));}catch(e){}
   return s;
 }
@@ -10180,38 +10106,32 @@ function restore(state){
   var tb=tbody(); if(!tb||!state)return;
   tb.querySelectorAll('.sep-row').forEach(function(r){r.remove();});
   var rows=Array.prototype.slice.call(tb.querySelectorAll('tr'));
-  /* rudisha edit za CUT OUT / HOLES */
   var i=0;
   rows.forEach(function(tr){
     var ed=tr.querySelector('td.desc[contenteditable="true"]');
-    if(ed&&state.extras[i]!==undefined)ed.textContent=state.extras[i];
-    if(ed)i++;
-  });
-  /* rudisha magape pale pale */
-  (state.seps||[]).slice().reverse().forEach(function(sp){
-    var anchor=null;
-    if(sp.sig){
-      for(var j=0;j<rows.length;j++){
-        if(sig(rows[j])===sp.sig){anchor=rows[j];break;}
-      }
+    if(ed){
+      if(state.extras[i]!==undefined)ed.textContent=state.extras[i];
+      i++;
     }
-    if(!anchor)anchor=rows[Math.min(sp.after,rows.length)-1]||null;
-    var tr=document.createElement('tr');
-    tr.className='sep-row';
-    tr.innerHTML='<td colspan="'+(anchor?anchor.children.length:9)+
-                 '" contenteditable="true"></td>';
-    tr.querySelector('td').textContent=sp.text||'';
-    if(anchor)anchor.after(tr);
-    else if(rows[0])rows[0].before(tr);
-    else tb.appendChild(tr);
   });
+  (state.seps||[]).slice()
+    .sort(function(a,b){return b.after-a.after;})
+    .forEach(function(sp){
+      var anchor=rows[Math.min(sp.after,rows.length)-1]||null;
+      var tr=document.createElement('tr');
+      tr.className='sep-row';
+      tr.innerHTML='<td colspan="'+(anchor?anchor.children.length:9)+
+                   '" contenteditable="true"></td>';
+      tr.querySelector('td').textContent=sp.text||'';
+      if(anchor)anchor.after(tr);
+      else if(rows[0])rows[0].before(tr);
+      else tb.appendChild(tr);
+    });
 }
-/* hifadhi kila unapoandika kwenye proforma */
 document.addEventListener('input',function(e){
   var paper=document.getElementById('invoicePaper');
   if(paper&&paper.contains(e.target))save(null);
 });
-/* kamata kabla ya render, rudisha baada yake */
 var _render=window.renderInvoice;
 window.renderInvoice=function(data){
   var state=save(data);
